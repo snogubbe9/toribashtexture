@@ -53,10 +53,10 @@ if ($path === '/login') {
 }
 if ($path === '/logout' && $method === 'POST') {
     check_csrf();
-    if (!empty($_COOKIE['TBREM']) && str_contains($_COOKIE['TBREM'], ':')) {
-        $sel = clean_id(explode(':', $_COOKIE['TBREM'], 2)[0]);
+    if (!empty($_COOKIE[REMEMBER_COOKIE]) && str_contains($_COOKIE[REMEMBER_COOKIE], ':')) {
+        $sel = clean_id(explode(':', $_COOKIE[REMEMBER_COOKIE], 2)[0]);
         db()->prepare('DELETE FROM auth_tokens WHERE selector = ?')->execute([$sel]);
-        set_cookie('TBREM', '', 1);
+        set_cookie(REMEMBER_COOKIE, '', 1);
     }
     $_SESSION = [];
     session_regenerate_id(true);

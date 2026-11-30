@@ -42,7 +42,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $exp = time() + 60 * 60 * 24 * 30;
                 db()->prepare('INSERT INTO auth_tokens (user_id, selector, validator_hash, expires_at, user_agent, ip) VALUES (?,?,?,?,?,?)')
                     ->execute([$row['id'], $sel, token_hash($val), date('Y-m-d H:i:s', $exp), substr((string)($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 255), client_ip()]);
-                set_cookie('TBREM', $sel . ':' . $val, $exp);
+                set_cookie(REMEMBER_COOKIE, $sel . ':' . $val, $exp);
             }
             log_action((int)$row['id'], 'login', $login, 'ip=' . client_ip());
             redirect($next);

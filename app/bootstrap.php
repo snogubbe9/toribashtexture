@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 const TBT_ROOT = __DIR__ . '/..';
 const TBT_ETC  = '/etc/tbt';
+const SESSION_COOKIE  = '__Host-tt_s';
+const REMEMBER_COOKIE = '__Host-tt_r';
 
 ini_set('display_errors', '0');
 error_reporting(E_ALL);
@@ -98,9 +100,12 @@ function is_https(): bool {
 
 function start_session(): void {
     if (session_status() === PHP_SESSION_ACTIVE) return;
-    session_name('TBSESSID');
+    // Own cookie names: the old site sets TBSESSID / TBREM on the whole .toribashtexture.com domain,
+    // and a browser sending two cookies with the same name made sessions flip (logouts, 419 errors).
+    // __Host- cookies can't be set by other subdomains at all.
+    session_name(SESSION_COOKIE);
     session_set_cookie_params([
-        'lifetime' => 0, 'path' => '/', 'secure' => is_https(),
+        'lifetime' => 0, 'path' => '/', 'secure' => true,
         'httponly' => true, 'samesite' => 'Lax',
     ]);
     session_start();
@@ -115,31 +120,31 @@ function random_id(int $len): string {
 
 function set_cookie(string $name, string $value, int $expires): void {
     setcookie($name, $value, [
-        'expires' => $expires, 'path' => '/', 'secure' => is_https(),
+        'expires' => $expires, 'path' => '/', 'secure' => true,
         'httponly' => true, 'samesite' => 'Lax',
     ]);
 }
 
 /** Same token format as the old site (TBREM = selector:validator, sha256 in auth_tokens). */
 function try_remember_login(): void {
-    $cookie = (string)($_COOKIE['TBREM'] ?? '');
+    $cookie = (string)($_COOKIE[REMEMBER_COOKIE] ?? '');
     if (!str_contains($cookie, ':')) return;
     [$selector, $validator] = explode(':', $cookie, 2);
     $selector = clean_id($selector);
-    if (strlen($selector) < 6 || strlen($validator) < 10) { set_cookie('TBREM', '', 1); return; }
+    if (strlen($selector) < 6 || strlen($validator) < 10) { set_cookie(REMEMBER_COOKIE, '', 1); return; }
     $st = db()->prepare('SELECT id, user_id, validator_hash, expires_at FROM auth_tokens WHERE selector = ? LIMIT 1');
     $st->execute([$selector]);
     $row = $st->fetch();
     if (!$row || strtotime($row['expires_at']) < time() || !hash_equals((string)$row['validator_hash'], token_hash($validator))) {
         if ($row) db()->prepare('DELETE FROM auth_tokens WHERE id = ?')->execute([$row['id']]);
-        set_cookie('TBREM', '', 1);
+        set_cookie(REMEMBER_COOKIE, '', 1);
         return;
     }
     $user = load_user((int)$row['user_id']);
     if (!$user || is_banned($user)) return;
     $new = random_id(24);
     db()->prepare('UPDATE auth_tokens SET validator_hash = ?, last_used_at = NOW() WHERE id = ?')->execute([token_hash($new), $row['id']]);
-    set_cookie('TBREM', $selector . ':' . $new, strtotime($row['expires_at']));
+    set_cookie(REMEMBER_COOKIE, $selector . ':' . $new, strtotime($row['expires_at']));
     session_regenerate_id(true);
     $_SESSION['user_id'] = (int)$row['user_id'];
 }
@@ -177,6 +182,9 @@ function csrf_token(): string {
 function check_csrf(): void {
     $t = $_POST['csrf'] ?? $_SERVER['HTTP_X_CSRF'] ?? '';
     if (!is_string($t) || !hash_equals(csrf_token(), $t)) {
+        if (str_starts_with((string)($_SERVER['REQUEST_URI'] ?? ''), '/api/')) {
+            json_out(['ok' => false, 'error' => 'Your session expired — reload the page and try again.'], 419);
+        }
         http_response_code(419);
         exit('Session expired — go back and try again.');
     }
