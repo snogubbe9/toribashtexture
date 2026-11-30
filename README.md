@@ -19,5 +19,5 @@ Every push to `main` deploys automatically. Manual re-run: **Actions → Deploy 
 
 Repo settings needed:
 - Secret `DEPLOY_SSH_KEY` — private key for the `deploy` user on the VPS
-- Secret `DEPLOY_KNOWN_HOSTS` — the VPS host key line
+- Optional secret `DEPLOY_KNOWN_HOSTS` — extra host key lines (the VPS key is pinned in the workflow)
 - Optional `DEPLOY_HOST` (variable or secret) — defaults to the VPS IP in the workflow

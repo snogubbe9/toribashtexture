@@ -38,7 +38,11 @@ jobs:
           mkdir -p ~/.ssh
           echo "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
-          echo "${{ secrets.DEPLOY_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
+          # VPS host key (public info, pinned here); the DEPLOY_KNOWN_HOSTS secret can add more lines
+          echo "129.121.93.117 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIyFUuMVXKxjSPryaeIk0vuBVdgcDfI43AAix0jwu0BF" > ~/.ssh/known_hosts
+          printf '%s\n' "${{ secrets.DEPLOY_KNOWN_HOSTS }}" >> ~/.ssh/known_hosts
+          # fail early with a clear message if the key secret is missing
+          [ -s ~/.ssh/deploy_key ] && grep -q "PRIVATE KEY" ~/.ssh/deploy_key || { echo "::error::DEPLOY_SSH_KEY secret is empty or not a private key"; exit 1; }
 
       - name: Sync code to VPS
         run: |
