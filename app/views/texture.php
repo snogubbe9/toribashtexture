@@ -36,7 +36,7 @@ $u = current_user();
     </div>
 
     <div class="files">
-      <h2>In this pack <span class="muted">· <?= count($parts) ?> <?= count($parts) === 1 ? 'file' : 'files' ?></span></h2>
+      <h2>In this pack <span class="muted small">· <?= count($parts) ?> <?= count($parts) === 1 ? 'file' : 'files' ?></span></h2>
       <ul class="parts">
         <?php foreach ($shown as $part): ?><li><?= e($part) ?></li><?php endforeach ?>
         <?php if (count($parts) > count($shown)): ?><li class="parts-more">+ <?= count($parts) - count($shown) ?> more</li><?php endif ?>
@@ -47,7 +47,7 @@ $u = current_user();
   <aside class="tex-side">
     <div>
       <a class="pill" href="/?type=<?= e($p['kind']) ?>"><?= e(kind_label($p['kind'])) ?></a>
-      <h1 class="tex-title"><?= e($p['title']) ?></h1>
+      <h1 class="display tex-title"><?= e($p['title']) ?></h1>
       <a class="artist" href="/?artist=<?= e(rawurlencode((string)$p['artist'])) ?>">
         <?php if (!empty($p['avatar_url'])): ?><img class="avatar" src="<?= e($p['avatar_url']) ?>" alt=""><?php else: ?><span class="avatar avatar-letter"><?= e(mb_strtoupper(mb_substr((string)$p['artist'], 0, 1))) ?></span><?php endif ?>
         <span><strong><?= e($p['artist']) ?></strong> <span class="muted">· <?= num($artistN) ?> <?= $artistN === 1 ? 'texture' : 'textures' ?></span></span>
@@ -62,12 +62,12 @@ $u = current_user();
 
     <div class="actions">
       <?php if ($u): ?>
-      <button type="button" class="btn btn-ghost btn-lg grow fav-btn" data-fav="<?= e($p['id']) ?>" aria-pressed="<?= $fav ? 'true' : 'false' ?>">
+      <button type="button" class="btn btn-line btn-lg grow fav-btn" data-fav="<?= e($p['id']) ?>" aria-pressed="<?= $fav ? 'true' : 'false' ?>">
         <svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>
         <span data-fav-label><?= $fav ? 'In your favorites' : 'Add to favorites' ?></span>
       </button>
       <?php else: ?>
-      <a class="btn btn-ghost btn-lg grow" href="/login?next=<?= e(rawurlencode('/texture/' . $p['id'])) ?>">
+      <a class="btn btn-line btn-lg grow" href="/login?next=<?= e(rawurlencode('/texture/' . $p['id'])) ?>">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>
         Sign in to favorite
       </a>
@@ -82,7 +82,7 @@ $u = current_user();
     <div class="codebox">
       <div class="codebox-head">
         <span>Forum BBCode</span>
-        <button type="button" class="btn btn-ghost btn-sm" data-copy="<?= e(bbcode($p['id'])) ?>">Copy</button>
+        <button type="button" class="btn btn-line btn-sm" data-copy="<?= e(bbcode($p['id'])) ?>">Copy</button>
       </div>
       <code><?= e(bbcode($p['id'])) ?></code>
     </div>
@@ -107,10 +107,10 @@ $u = current_user();
 </div>
 
 <?php if ($related): ?>
-<section class="block block-top" aria-labelledby="more">
-  <div class="block-head">
-    <h2 id="more">More like this</h2>
-    <a href="/?type=<?= e($p['kind']) ?>">Browse all</a>
+<section aria-labelledby="more">
+  <div class="section-bar">
+    <h2 id="more" class="slant">More like this</h2>
+    <a class="see-all" href="/?type=<?= e($p['kind']) ?>">Browse all <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
   </div>
   <div class="grid">
     <?php foreach ($related as $r) echo render('card', ['p' => $r]); ?>

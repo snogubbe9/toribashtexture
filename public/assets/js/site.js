@@ -20,7 +20,7 @@ document.addEventListener('click', (e) => {
 
 // Copy buttons
 document.querySelectorAll('[data-copy]').forEach((btn) => btn.addEventListener('click', async () => {
-  try { await navigator.clipboard.writeText(btn.dataset.copy); toast('Copied! Paste it on the forum'); }
+  try { await navigator.clipboard.writeText(btn.dataset.copy); toast('Copied to clipboard'); }
   catch { prompt('Copy this:', btn.dataset.copy); }
 }));
 
@@ -40,7 +40,7 @@ document.querySelectorAll('button[data-fav]').forEach((btn) => btn.addEventListe
     if (label) label.textContent = data.favorite ? 'In your favorites' : 'Add to favorites';
     const n = document.querySelector('[data-fav-count]');
     if (n) n.textContent = data.count.toLocaleString('en-US');
-    toast(data.favorite ? 'Saved to your favorites ♥' : 'Removed from favorites');
+    toast(data.favorite ? 'Added to favorites' : 'Removed from favorites');
   } catch { toast('Could not update favorites'); }
   finally { btn.disabled = false; }
 }));
@@ -67,4 +67,11 @@ if (more) more.addEventListener('click', async (e) => {
     }
   } catch { location.href = more.href; }
   finally { more.removeAttribute('aria-busy'); }
+});
+
+// Light / dark toggle (remembered for a year)
+document.querySelector('[data-theme-toggle]')?.addEventListener('click', () => {
+  const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+  document.documentElement.dataset.theme = next;
+  document.cookie = `theme=${next}; path=/; max-age=31536000; samesite=lax; secure`;
 });

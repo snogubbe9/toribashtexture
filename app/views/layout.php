@@ -1,12 +1,14 @@
 <?php
 $u = current_user();
 $nav ??= '';
-$fullTitle = isset($title) && $title ? $title . ' · Toribash Texture' : 'Toribash Texture — textures for Toribash, previewed in 3D';
+$theme = ($_COOKIE['theme'] ?? '') === 'light' ? 'light' : 'dark';
+$fullTitle = isset($title) && $title ? $title . ' · Toribash Texture' : 'Toribash Texture — community texture gallery';
 $desc = $og['description'] ?? 'Browse and preview community-made Toribash textures in 3D.';
 $canon = 'https://' . ($_SERVER['HTTP_HOST'] ?? 'toribashtexture.com') . strtok($_SERVER['REQUEST_URI'] ?? '/', '?');
 $asset = fn($p) => $p . '?v=' . (@filemtime(TBT_ROOT . '/public' . $p) ?: 1);
+$navItems = ['browse' => ['/', 'Browse'], 'hof' => ['/hall-of-fame', 'Hall of Fame'], 'artists' => ['/artists', 'Artists'], 'collections' => ['/collections', 'Collections']];
 ?><!doctype html>
-<html lang="en">
+<html lang="en" data-theme="<?= $theme ?>">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -18,9 +20,10 @@ $asset = fn($p) => $p . '?v=' . (@filemtime(TBT_ROOT . '/public' . $p) ?: 1);
 <meta property="og:description" content="<?= e($desc) ?>">
 <?php if (!empty($og['image'])): ?><meta property="og:image" content="<?= e('https://' . ($_SERVER['HTTP_HOST'] ?? '') . $og['image']) ?>">
 <meta name="twitter:card" content="summary"><?php endif ?>
-<meta name="theme-color" content="#16110e">
+<meta name="theme-color" content="#0d0e10">
 <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
-<link rel="preload" href="/assets/fonts/inter-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/bc-800i.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/bc-600.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="<?= $asset('/assets/css/site.css') ?>">
 <script type="module" src="<?= $asset('/assets/js/site.js') ?>"></script>
 <?php if (!empty($viewer)): ?><script type="module" src="<?= $asset('/assets/js/viewer.js') ?>"></script><?php endif ?>
@@ -29,31 +32,16 @@ $asset = fn($p) => $p . '?v=' . (@filemtime(TBT_ROOT . '/public' . $p) ?: 1);
 <a class="skip" href="#main">Skip to content</a>
 <header class="topbar">
   <div class="wrap topbar-in">
-    <a class="logo" href="/" aria-label="Toribash Texture home">
-      <?php $variant = 'logo'; require __DIR__ . '/tori.php'; ?>
-      <span class="logo-text">Toribash Texture</span>
-    </a>
-    <nav class="mainnav" aria-label="Main">
-      <a href="/" <?= $nav === 'browse' ? 'aria-current="page"' : '' ?>>Browse</a>
-      <a href="/hall-of-fame">Hall of Fame</a>
-      <a href="/artists">Artists</a>
-      <a href="/collections">Collections</a>
-    </nav>
-    <form class="search" action="/" method="get" role="search">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-      <input type="search" name="q" value="<?= e($_GET['q'] ?? '') ?>" placeholder="Search textures, artists, tags…" aria-label="Search textures and artists">
-    </form>
+    <a class="logo" href="/" aria-label="Toribash Texture home">Toribash Texture</a>
+    <span class="tagline">Community Gallery</span>
     <div class="top-actions">
-      <a class="btn btn-accent" href="/upload">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
-        Share yours
-      </a>
+      <a class="btn btn-red" href="/upload">Upload</a>
       <?php if ($u): ?>
       <details class="account">
-        <summary class="btn btn-ghost" aria-label="Account menu">
+        <summary class="top-link" aria-label="Account menu">
           <?php if (!empty($u['avatar_url'])): ?><img class="avatar" src="<?= e($u['avatar_url']) ?>" alt=""><?php else: ?><span class="avatar avatar-letter"><?= e(mb_strtoupper(mb_substr($u['username'], 0, 1))) ?></span><?php endif ?>
-          <span class="account-name"><?= e($u['username']) ?></span>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+          <span class="label"><?= e($u['username']) ?></span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
         </summary>
         <div class="menu">
           <a href="/my-uploads">My uploads</a>
@@ -67,11 +55,25 @@ $asset = fn($p) => $p . '?v=' . (@filemtime(TBT_ROOT . '/public' . $p) ?: 1);
         </div>
       </details>
       <?php else: ?>
-      <a class="btn btn-ghost" href="/login<?= ($_SERVER['REQUEST_URI'] ?? '/') !== '/' ? '?next=' . e(rawurlencode($_SERVER['REQUEST_URI'])) : '' ?>">Sign in</a>
+      <a class="top-link" href="/login<?= ($_SERVER['REQUEST_URI'] ?? '/') !== '/' ? '?next=' . e(rawurlencode($_SERVER['REQUEST_URI'])) : '' ?>">Sign in</a>
       <?php endif ?>
+      <button type="button" class="top-link theme-toggle" data-theme-toggle aria-label="Switch light / dark mode">
+        <svg class="moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
+        <svg class="sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+      </button>
     </div>
   </div>
 </header>
+<nav class="subnav" aria-label="Main">
+  <div class="wrap subnav-in">
+    <?php foreach ($navItems as $k => [$href, $label]): ?>
+    <a href="<?= $href ?>" <?= $nav === $k ? 'aria-current="page"' : '' ?>><?= e($label) ?></a>
+    <?php endforeach ?>
+    <a href="https://forum.toribash.com" rel="noopener">Toribash Forums
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M7 17L17 7M8 7h9v9"/></svg>
+    </a>
+  </div>
+</nav>
 
 <main id="main" class="wrap main">
 <?= $content ?>
@@ -79,8 +81,8 @@ $asset = fn($p) => $p . '?v=' . (@filemtime(TBT_ROOT . '/public' . $p) ?: 1);
 
 <footer class="footer">
   <div class="wrap footer-in">
-    <span class="footer-tori"><?php $variant = 'logo'; require __DIR__ . '/tori.php'; ?> Made with love by Toribash players, for Toribash players.</span>
-    <span class="footer-links"><a href="/rules">Rules</a><a href="https://forum.toribash.com" rel="noopener">Forum</a></span>
+    <span><span class="footer-brand">Toribash Texture</span> Community texture gallery</span>
+    <span class="footer-links"><a href="/rules">Rules</a><a href="https://forum.toribash.com" rel="noopener">Forums</a></span>
   </div>
 </footer>
 </body>
