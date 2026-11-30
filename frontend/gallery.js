@@ -9,6 +9,7 @@ import {
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { TGALoader } from 'three/examples/jsm/loaders/TGALoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { desaturate } from './desaturate.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 
 const SPIN = (Math.PI * 2) / 14;   // one turn every 14 s
@@ -96,7 +97,7 @@ async function loadHeadTexture(info, tga, aniso) {
   t.minFilter = LinearMipmapLinearFilter; t.magFilter = LinearFilter;
   t.anisotropy = aniso;
   t.needsUpdate = true;
-  return new MeshPhysicalMaterial({ map: t, roughness: 0.78, specularIntensity: 0.18, envMapIntensity: 0.6 });
+  return desaturate(new MeshPhysicalMaterial({ map: t, roughness: 0.78, specularIntensity: 0.18, envMapIntensity: 0.6 }));
 }
 
 // ---------------------------------------------------------------- cards
