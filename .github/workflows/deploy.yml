@@ -25,6 +25,8 @@ jobs:
     needs: check
     runs-on: ubuntu-latest
     environment: production
+    env:
+      DEPLOY_HOST: ${{ vars.DEPLOY_HOST || secrets.DEPLOY_HOST || '129.121.93.117' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -43,7 +45,7 @@ jobs:
           rsync -az --delete \
             --exclude '.git/' --exclude '.github/' --exclude 'config/config.php' \
             -e "ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes" \
-            ./ deploy@${{ vars.DEPLOY_HOST }}:/var/www/tbt/app/
+            ./ deploy@$DEPLOY_HOST:/var/www/tbt/app/
 
       - name: Reload PHP
-        run: ssh -i ~/.ssh/deploy_key deploy@${{ vars.DEPLOY_HOST }} 'sudo systemctl reload php8.3-fpm'
+        run: ssh -i ~/.ssh/deploy_key deploy@$DEPLOY_HOST 'sudo systemctl reload php8.3-fpm'
