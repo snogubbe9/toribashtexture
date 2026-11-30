@@ -1,7 +1,8 @@
 // 3D texture viewer. Built with esbuild into public/assets/js/viewer.js (npm run build).
 import {
+  Texture,
   WebGLRenderer, Scene, PerspectiveCamera, HemisphereLight, DirectionalLight, AmbientLight,
-  Box3, Vector3, Color, MeshStandardMaterial, TextureLoader, SRGBColorSpace, LinearMipmapLinearFilter, LinearFilter,
+  Box3, Vector3, Color, MeshStandardMaterial, SRGBColorSpace, LinearMipmapLinearFilter, LinearFilter,
 } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -52,7 +53,7 @@ async function mount(root) {
   const radius = Math.max(size.x, size.y, size.z);
   let home = new Vector3(center.x + radius * 0.35, center.y + radius * 0.1, center.z + radius * 1.9);
   // Head-only packs: start close on the head (zoom out to see the whole body)
-  const keys = Object.keys(cfg.textures || {});
+  const keys = Object.keys(cfg.parts || {});
   const headObj = keys.length === 1 && keys[0] === 'Head' ? model.getObjectByName('Head') : null;
   if (headObj) {
     const hb = new Box3().setFromObject(headObj);
@@ -69,26 +70,42 @@ async function mount(root) {
   camera.position.copy(home);
   camera.near = radius / 200; camera.far = radius * 20; camera.updateProjectionMatrix();
 
-  // Textures: mesh name == texture key (Head, BP_Chest, L_Elbow, ...)
-  const texLoader = new TextureLoader();
+  // Textures arrive encrypted (AES-CTR, 16-byte IV prefix) and are decrypted in memory.
   const tgaLoader = new TGALoader();
   const maxAniso = renderer.capabilities.getMaxAnisotropy();
-  const loadTex = (url) => (url.toLowerCase().endsWith('.tga') ? tgaLoader : texLoader).loadAsync(url).then((t) => {
-    t.colorSpace = SRGBColorSpace;
-    t.anisotropy = Math.min(8, maxAniso);
-    t.minFilter = LinearMipmapLinearFilter; t.magFilter = LinearFilter;
-    return t;
-  }).catch(() => null);
+  const keyBytes = Uint8Array.from(atob(cfg.key.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+  const aesKey = await crypto.subtle.importKey('raw', keyBytes, 'AES-CTR', false, ['decrypt']);
+  const mime = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp' };
+  const loadTex = async (part, ext) => {
+    try {
+      const res = await fetch(cfg.base + encodeURIComponent(part) + '?t=' + encodeURIComponent(cfg.token), { credentials: 'same-origin', cache: 'no-store' });
+      if (!res.ok) return null;
+      const buf = new Uint8Array(await res.arrayBuffer());
+      const plain = await crypto.subtle.decrypt({ name: 'AES-CTR', counter: buf.slice(0, 16), length: 128 }, aesKey, buf.slice(16));
+      let t;
+      if (ext === 'tga') {
+        t = tgaLoader.parse(plain);
+      } else {
+        const bmp = await createImageBitmap(new Blob([plain], { type: mime[ext] || 'image/png' }), { imageOrientation: 'flipY' });
+        t = new Texture(bmp);
+        t.flipY = false;
+      }
+      t.colorSpace = SRGBColorSpace;
+      t.anisotropy = Math.min(8, maxAniso);
+      t.minFilter = LinearMipmapLinearFilter; t.magFilter = LinearFilter;
+      t.needsUpdate = true;
+      return t;
+    } catch { return null; }
+  };
 
   const meshes = [];
   model.traverse((o) => { if (o.isMesh) meshes.push(o); });
   const bodyColor = new Color(cfg.body || '#ffffff');
   const jointColor = new Color(cfg.joint || '#ffffff');
-  const textures = cfg.textures || {};
+  const parts = cfg.parts || {};
   await Promise.all(meshes.map(async (m) => {
     const name = m.name || m.parent?.name || '';
-    const url = textures[name];
-    const tex = url ? await loadTex(url) : null;
+    const tex = parts[name] ? await loadTex(name, parts[name]) : null;
     const base = (isBodyPart(name) ? bodyColor : jointColor).clone();
     m.userData.textured = new MeshStandardMaterial({ map: tex, color: tex ? 0xffffff : base, roughness: 0.62, metalness: 0 });
     m.userData.colors = new MeshStandardMaterial({ color: base, roughness: 0.62, metalness: 0 });

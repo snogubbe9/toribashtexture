@@ -1,6 +1,6 @@
 <?php
 $asset = fn($x) => $x . '?v=' . (@filemtime(TBT_ROOT . '/public' . $x) ?: 1);
-$data = ['model' => '/models/tori.glb', 'textures' => $p['textures'], 'body' => $p['body_color'] ?: '#ffffff', 'joint' => $p['joint_color'] ?: '#ffffff'];
+$data = viewer_config($p);
 ?><!doctype html>
 <html lang="en">
 <head>

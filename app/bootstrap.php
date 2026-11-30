@@ -190,3 +190,4 @@ function log_action(?int $actor, string $action, ?string $target = null, ?string
 }
 
 require __DIR__ . '/packs.php';
+require __DIR__ . '/protect.php';

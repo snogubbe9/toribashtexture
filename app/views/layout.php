@@ -2,7 +2,7 @@
 $u = current_user();
 $nav ??= '';
 $fullTitle = isset($title) && $title ? $title . ' · Toribash Texture' : 'Toribash Texture — textures for Toribash, previewed in 3D';
-$desc = $og['description'] ?? 'Browse, preview in 3D and download community-made textures for Toribash.';
+$desc = $og['description'] ?? 'Browse and preview community-made Toribash textures in 3D.';
 $canon = 'https://' . ($_SERVER['HTTP_HOST'] ?? 'toribashtexture.com') . strtok($_SERVER['REQUEST_URI'] ?? '/', '?');
 $asset = fn($p) => $p . '?v=' . (@filemtime(TBT_ROOT . '/public' . $p) ?: 1);
 ?><!doctype html>
@@ -18,7 +18,7 @@ $asset = fn($p) => $p . '?v=' . (@filemtime(TBT_ROOT . '/public' . $p) ?: 1);
 <meta property="og:description" content="<?= e($desc) ?>">
 <?php if (!empty($og['image'])): ?><meta property="og:image" content="<?= e('https://' . ($_SERVER['HTTP_HOST'] ?? '') . $og['image']) ?>">
 <meta name="twitter:card" content="summary"><?php endif ?>
-<meta name="theme-color" content="#0e1014">
+<meta name="theme-color" content="#16110e">
 <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="/assets/fonts/inter-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="<?= $asset('/assets/css/site.css') ?>">
@@ -30,7 +30,7 @@ $asset = fn($p) => $p . '?v=' . (@filemtime(TBT_ROOT . '/public' . $p) ?: 1);
 <header class="topbar">
   <div class="wrap topbar-in">
     <a class="logo" href="/" aria-label="Toribash Texture home">
-      <span class="logo-mark" aria-hidden="true"><span></span></span>
+      <?php $variant = 'logo'; require __DIR__ . '/tori.php'; ?>
       <span class="logo-text">Toribash Texture</span>
     </a>
     <nav class="mainnav" aria-label="Main">
@@ -46,7 +46,7 @@ $asset = fn($p) => $p . '?v=' . (@filemtime(TBT_ROOT . '/public' . $p) ?: 1);
     <div class="top-actions">
       <a class="btn btn-accent" href="/upload">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
-        Upload
+        Share yours
       </a>
       <?php if ($u): ?>
       <details class="account">
@@ -79,7 +79,7 @@ $asset = fn($p) => $p . '?v=' . (@filemtime(TBT_ROOT . '/public' . $p) ?: 1);
 
 <footer class="footer">
   <div class="wrap footer-in">
-    <span>Toribash Texture — community textures for Toribash.</span>
+    <span class="footer-tori"><?php $variant = 'logo'; require __DIR__ . '/tori.php'; ?> Made with love by Toribash players, for Toribash players.</span>
     <span class="footer-links"><a href="/rules">Rules</a><a href="https://forum.toribash.com" rel="noopener">Forum</a></span>
   </div>
 </footer>

@@ -4,19 +4,21 @@ $q = fn(array $over) => url('/', array_merge(['q' => $f['q'], 'type' => $f['kind
 <?php if (!$filtered): ?>
 <section class="intro">
   <div>
-    <h1>Textures for Toribash,<br>made by the community.</h1>
-    <p class="lead">Preview every pack in 3D, then download it or post it straight to the forums.</p>
+    <h1>Dress up your tori.<br><em>Find your next look.</em></h1>
+    <p class="lead">Hundreds of textures made by the community, every one previewable in 3D. Got one of your own? Show it off — your files stay safe with us.</p>
+    <div class="hero-cta">
+      <a class="btn btn-accent btn-lg" href="#all">Start browsing</a>
+      <a class="btn btn-ghost btn-lg" href="/upload">Share a texture</a>
+    </div>
+    <p class="hero-stats"><span><strong><?= num($stats['packs']) ?></strong>textures</span><span><strong><?= num($stats['users']) ?></strong>members</span></p>
   </div>
-  <dl class="stats">
-    <div><dt>textures</dt><dd><?= num($stats['packs']) ?></dd></div>
-    <div><dt>members</dt><dd><?= num($stats['users']) ?></dd></div>
-  </dl>
+  <?php $variant = 'hero'; require __DIR__ . '/tori.php'; ?>
 </section>
 
 <?php if ($fame): ?>
 <section class="block" aria-labelledby="hof">
   <div class="block-head">
-    <h2 id="hof">Hall of Fame <span class="muted">· most viewed, last 14 days</span></h2>
+    <h2 id="hof">Hall of Fame <span class="muted">· hot in the last two weeks</span></h2>
     <a href="/hall-of-fame">See all</a>
   </div>
   <div class="grid">
@@ -33,7 +35,8 @@ $q = fn(array $over) => url('/', array_merge(['q' => $f['q'], 'type' => $f['kind
 </section>
 <?php endif ?>
 
-<section class="block" aria-label="All textures">
+<section class="block" id="all" aria-labelledby="fresh">
+  <?php if (!$filtered): ?><div class="block-head"><h2 id="fresh">Fresh from the dojo</h2></div><?php endif ?>
   <div class="toolbar">
     <nav class="chips" aria-label="Texture type">
       <a class="chip" href="<?= e($q(['type' => null, 'page' => null])) ?>" <?= $f['kind'] === '' ? 'aria-current="true"' : '' ?>>All</a>
@@ -55,7 +58,7 @@ $q = fn(array $over) => url('/', array_merge(['q' => $f['q'], 'type' => $f['kind
 
   <?php if (!$packs): ?>
   <div class="empty">
-    <p>No textures match that.</p>
+    <p>Nothing here yet — try another search, or be the first to upload one!</p>
     <a class="btn btn-ghost" href="/">Show everything</a>
   </div>
   <?php else: ?>

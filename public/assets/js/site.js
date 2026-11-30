@@ -20,7 +20,7 @@ document.addEventListener('click', (e) => {
 
 // Copy buttons
 document.querySelectorAll('[data-copy]').forEach((btn) => btn.addEventListener('click', async () => {
-  try { await navigator.clipboard.writeText(btn.dataset.copy); toast('Copied to clipboard'); }
+  try { await navigator.clipboard.writeText(btn.dataset.copy); toast('Copied! Paste it on the forum'); }
   catch { prompt('Copy this:', btn.dataset.copy); }
 }));
 
@@ -36,9 +36,11 @@ document.querySelectorAll('button[data-fav]').forEach((btn) => btn.addEventListe
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'failed');
     btn.setAttribute('aria-pressed', String(data.favorite));
+    const label = btn.querySelector('[data-fav-label]');
+    if (label) label.textContent = data.favorite ? 'In your favorites' : 'Add to favorites';
     const n = document.querySelector('[data-fav-count]');
     if (n) n.textContent = data.count.toLocaleString('en-US');
-    toast(data.favorite ? 'Added to favorites' : 'Removed from favorites');
+    toast(data.favorite ? 'Saved to your favorites ♥' : 'Removed from favorites');
   } catch { toast('Could not update favorites'); }
   finally { btn.disabled = false; }
 }));

@@ -1,10 +1,5 @@
 <?php
-$viewerData = [
-    'model'    => '/models/tori.glb',
-    'textures' => $p['textures'],
-    'body'     => $p['body_color'] ?: '#ffffff',
-    'joint'    => $p['joint_color'] ?: '#ffffff',
-];
+$viewerData = viewer_config($p);
 $parts = array_keys($p['textures']);
 $shown = array_slice($parts, 0, 14);
 $u = current_user();
@@ -66,20 +61,23 @@ $u = current_user();
     </dl>
 
     <div class="actions">
-      <a class="btn btn-accent btn-lg grow" href="/download/<?= e($p['id']) ?>" rel="nofollow">
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 4v12M6 11l6 6 6-6M4 20h16"/></svg>
-        Download pack
-      </a>
       <?php if ($u): ?>
-      <button type="button" class="icon-btn icon-btn-lg fav" data-fav="<?= e($p['id']) ?>" aria-pressed="<?= $fav ? 'true' : 'false' ?>" aria-label="Favorite">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>
+      <button type="button" class="btn btn-ghost btn-lg grow fav-btn" data-fav="<?= e($p['id']) ?>" aria-pressed="<?= $fav ? 'true' : 'false' ?>">
+        <svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>
+        <span data-fav-label><?= $fav ? 'In your favorites' : 'Add to favorites' ?></span>
       </button>
       <?php else: ?>
-      <a class="icon-btn icon-btn-lg fav" href="/login?next=<?= e(rawurlencode('/texture/' . $p['id'])) ?>" aria-label="Sign in to favorite">
+      <a class="btn btn-ghost btn-lg grow" href="/login?next=<?= e(rawurlencode('/texture/' . $p['id'])) ?>">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>
+        Sign in to favorite
       </a>
       <?php endif ?>
     </div>
+
+    <p class="safe-note">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+      <span><strong>Preview only.</strong> The original files stay with the artist — they can’t be downloaded from this site.</span>
+    </p>
 
     <div class="codebox">
       <div class="codebox-head">

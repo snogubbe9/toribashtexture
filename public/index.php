@@ -39,8 +39,8 @@ if (preg_match('#^/texture/([A-Za-z0-9_-]{4,32})$#', $path, $m)) {
 if (preg_match('#^/t/([A-Za-z0-9_-]{4,32})$#', $path, $m)) {
     require __DIR__ . '/../app/pages/embed.php';
 }
-if (preg_match('#^/download/([A-Za-z0-9_-]{4,32})$#', $path, $m)) {
-    require __DIR__ . '/../app/pages/download.php';
+if (preg_match('#^/tex/([A-Za-z0-9_-]{4,32})/([A-Za-z0-9_-]{1,40})$#', $path, $m) && $method === 'GET') {
+    serve_texture($m[1], $m[2]);
 }
 if ($path === '/login') {
     require __DIR__ . '/../app/pages/login.php';
