@@ -443,3 +443,18 @@ body.embed { background: transparent; min-height: 0; }
 .pose-bar button:last-child { border-right: 0; }
 .pose-bar button:hover { color: var(--red); }
 .pose-bar button[aria-pressed="true"] { background: var(--red); color: #fff; }
+
+/* ---------- pose editor */
+.pose-bar .pose-mine { color: var(--text); font-style: italic; }
+.pose-bar .pose-edit { color: var(--red); }
+.pose-bar .pose-edit[aria-expanded="true"] { background: var(--surface-2); }
+.pose-editor { margin-top: 10px; padding: 14px 16px; border: 1px solid var(--line-2); border-left: 3px solid var(--red); background: var(--surface); max-width: 640px; display: flex; flex-direction: column; gap: 8px; }
+.pose-editor[hidden] { display: none; }
+.pe-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.pe-joint { display: flex; align-items: center; gap: 10px; font: 600 17px var(--cond); text-transform: uppercase; color: var(--text-2); }
+.pe-joint select { height: 34px; min-width: 190px; background: var(--surface-2); color: var(--text); border: 1px solid var(--line-2); padding: 0 8px; font: 500 14px Inter, sans-serif; text-transform: none; }
+.pe-hint { font-size: 13px; color: var(--muted); }
+.pe-slider { grid-template-columns: 70px 1fr 52px; margin: 0; }
+.pe-actions .check { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--text-2); margin-right: auto; }
+.pe-actions .check input { width: 16px; height: 16px; accent-color: var(--red); }
+.pe-save input { flex: 1 1 160px; height: 34px; border: 1px solid var(--line-2); background: var(--surface-2); color: var(--text); padding: 0 10px; font: 14px Inter, sans-serif; }

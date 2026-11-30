@@ -72,6 +72,12 @@ for (const p of Object.values(POSES)) {
   p.joints = out;
 }
 export const POSE_IDS = Object.keys(POSES);
+export const JOINT_NAMES = Object.keys(PIVOTS);
+/** Which joint moves a given mesh (joint meshes move themselves). */
+export const jointForMesh = (name) => (name in PIVOTS ? name : BODY_PARENT[name] || '');
+/** Pose data in "left convention" (what the editor shows) <-> real rotations. */
+export const toReal = (j, v) => (j.startsWith('R_') ? [v[0], -v[1], -v[2]] : v);
+export const fromReal = toReal;   // the conversion is its own inverse
 
 /**
  * Build the rig on a loaded model (meshes named after Toribash parts).
@@ -118,18 +124,36 @@ export function buildRig(model) {
     root.position.y = restMinY - new Box3().setFromObject(root).min.y;   // keep the lowest point on the floor
   };
 
+  const target = {};   // joint -> real [x,y,z] degrees of the current target pose
+  const applyTargets = (joints, animate) => {
+    for (const [j, g] of Object.entries(pivots)) {
+      from[j].copy(g.quaternion);
+      const r = joints[j] || [0, 0, 0];
+      target[j] = [...r];
+      e.set(MathUtils.degToRad(r[0]), MathUtils.degToRad(r[1]), MathUtils.degToRad(r[2]), 'XYZ');
+      to[j].setFromEuler(e);
+    }
+    t = animate ? 0 : 1;
+    if (!animate) { for (const [j, g] of Object.entries(pivots)) g.quaternion.copy(to[j]); groundAfter(); }
+  };
+
   return {
     pivots,
+    /** Apply real joint rotations {J: [x,y,z]} */
+    setJoints(joints, animate = true) { applyTargets(joints, animate); },
+    /** Current target rotations (real) */
+    getJoints() { return Object.fromEntries(Object.entries(target).filter(([, v]) => v.some((x) => Math.abs(x) > 0.01))); },
+    /** Change one joint instantly (editor sliders) */
+    setJoint(j, r) {
+      const g = pivots[j]; if (!g) return;
+      target[j] = [...r];
+      e.set(MathUtils.degToRad(r[0]), MathUtils.degToRad(r[1]), MathUtils.degToRad(r[2]), 'XYZ');
+      to[j].setFromEuler(e); g.quaternion.copy(to[j]); from[j].copy(to[j]);
+      groundAfter();
+    },
     setPose(id, animate = true) {
       const pose = POSES[id] || POSES.tpose;
-      for (const [j, g] of Object.entries(pivots)) {
-        from[j].copy(g.quaternion);
-        const r = pose.joints[j] || [0, 0, 0];
-        e.set(MathUtils.degToRad(r[0]), MathUtils.degToRad(r[1]), MathUtils.degToRad(r[2]), 'XYZ');
-        to[j].setFromEuler(e);
-      }
-      t = animate ? 0 : 1;
-      if (!animate) { for (const [j, g] of Object.entries(pivots)) g.quaternion.copy(to[j]); groundAfter(); }
+      return applyTargets(pose.joints, animate);
     },
     update(dt) {
       if (t >= 1) return false;
@@ -145,3 +169,29 @@ export function buildRig(model) {
 const KEY = 'tb-pose';
 export const loadPosePref = () => { try { const v = localStorage.getItem(KEY); return POSES[v] ? v : 'tpose'; } catch { return 'tpose'; } };
 export const savePosePref = (id) => { try { localStorage.setItem(KEY, id); } catch {} };
+
+// ---------------------------------------------------------------- custom poses (saved in this browser)
+const CKEY = 'tb-custom-poses';
+export function loadCustomPoses() {
+  try { const a = JSON.parse(localStorage.getItem(CKEY) || '[]'); return Array.isArray(a) ? a.filter((p) => p && p.id && p.joints) : []; } catch { return []; }
+}
+export function saveCustomPoses(list) { try { localStorage.setItem(CKEY, JSON.stringify(list.slice(0, 30))); } catch {} }
+
+/** Compact, URL-safe encoding of a pose (real rotations, whole degrees). */
+export function encodePose(joints) {
+  const parts = Object.entries(joints).map(([j, v]) => j + ':' + v.map((x) => Math.round(x)).join(','));
+  return btoa(parts.join(';')).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+export function decodePose(str) {
+  try {
+    const txt = atob(str.replace(/-/g, '+').replace(/_/g, '/'));
+    const out = {};
+    for (const part of txt.split(';')) {
+      const [j, vals] = part.split(':');
+      if (!(j in PIVOTS)) continue;
+      const v = vals.split(',').map(Number);
+      if (v.length === 3 && v.every((x) => Number.isFinite(x) && Math.abs(x) <= 360)) out[j] = v;
+    }
+    return Object.keys(out).length ? out : null;
+  } catch { return null; }
+}

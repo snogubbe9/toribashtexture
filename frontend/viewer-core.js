@@ -1,5 +1,6 @@
 // Reusable 3D viewer: texture page, uploader preview and thumbnail rendering share this.
 import {
+  Raycaster, Vector2,
   Texture, MeshPhysicalMaterial, PMREMGenerator, NeutralToneMapping, CanvasTexture, PlaneGeometry, MeshBasicMaterial, Mesh,
   WebGLRenderer, Scene, PerspectiveCamera, HemisphereLight, DirectionalLight, Clock,
   Box3, Vector3, Color, MeshStandardMaterial, SRGBColorSpace, LinearMipmapLinearFilter, LinearFilter,
@@ -12,7 +13,8 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { grade } from './colorgrade.js';
 import { Background } from './backgrounds.js';
 import { isBodyPart } from './parts.js';
-import { buildRig, POSES, loadPosePref, savePosePref } from './poses.js';
+import { buildRig, POSES, loadPosePref, savePosePref, JOINT_NAMES, jointForMesh, toReal, fromReal, loadCustomPoses, saveCustomPoses, encodePose, decodePose } from './poses.js';
+import { label } from './parts.js';
 
 export const webglAvailable = () => {
   try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; }
@@ -170,8 +172,32 @@ export async function createViewer(root, opts = {}) {
   paint(); frame(); loop();
   root.classList.add('ready');
 
+  // Click (not drag) on the model -> pick the joint that moves that part
+  const ray = new Raycaster(); const ndc = new Vector2();
+  let pickHandler = null, downAt = null;
+  renderer.domElement.addEventListener('pointerdown', (e) => { downAt = [e.clientX, e.clientY]; });
+  renderer.domElement.addEventListener('pointerup', (e) => {
+    if (!pickHandler || !downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 5) return;
+    const r = renderer.domElement.getBoundingClientRect();
+    ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+    const hit = ray.intersectObjects(Object.values(meshes).filter((m) => m.visible), false)[0];
+    if (hit) pickHandler(jointForMesh(hit.object.name));
+  });
+  let lit = null;
+  const highlight = (joint) => {
+    for (const n of [lit, joint]) {
+      const m = n && meshes[n]; if (!m) continue;
+      const on = n === joint;
+      for (const mat of [m.userData.textured, m.userData.colors]) { mat.emissive.set(on ? 0xd71e28 : 0x000000); mat.emissiveIntensity = on ? 0.55 : 1; }
+    }
+    lit = joint;
+  };
+
   const api = {
-    renderer, controls, aniso,
+    renderer, controls, aniso, rig,
+    onPick(fn) { pickHandler = fn; },
+    highlight,
     async setTexture(part, tex) {
       if (textures[part] && textures[part] !== tex) textures[part].dispose();
       if (tex) textures[part] = tex; else delete textures[part];
@@ -236,21 +262,123 @@ export function wireControls(root, v) {
   v.controls.addEventListener('start', () => { if (v.controls.autoRotate) { v.controls.autoRotate = false; spin?.setAttribute('aria-pressed', 'false'); } });
 }
 
-/** Pose chips under the viewer ([data-pose-bar]); the visitor's choice is remembered. Hidden for head-only packs. */
+/** Pose bar under the viewer ([data-pose-bar]) with presets, saved custom poses and a pose editor. */
 export function mountPoses(bar, v) {
-  if (!bar) return;
+  if (!bar || !v.rig) return;
+  const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  let custom = loadCustomPoses();
   let current = loadPosePref();
-  const draw = () => {
-    bar.hidden = v.headOnly;
-    bar.innerHTML = '<span class="pose-label">Pose</span>' + Object.entries(POSES).map(([id, p]) =>
-      `<button type="button" data-pose="${id}" aria-pressed="${id === current}">${p.name}</button>`).join('');
+  // A shared pose link (#pose=...) opens straight in the editor
+  const shared = location.hash.startsWith('#pose=') ? decodePose(location.hash.slice(6)) : null;
+
+  const editor = document.createElement('div');
+  editor.className = 'pose-editor'; editor.hidden = true;
+  bar.after(editor);
+  let sel = 'L_Shoulder', mirror = true;
+
+  const applyCurrent = (animate) => {
+    const c = custom.find((p) => p.id === current);
+    if (c) v.rig.setJoints(c.joints, animate);
+    else if (POSES[current]) v.setPose(current, animate);
+    else { current = 'tpose'; v.setPose('tpose', animate); }
   };
-  draw();
-  v.setPose(current, false);
+
+  const drawBar = () => {
+    bar.hidden = v.headOnly;
+    bar.innerHTML = '<span class="pose-label">Pose</span>'
+      + Object.entries(POSES).map(([id, p]) => `<button type="button" data-pose="${id}" aria-pressed="${id === current}">${p.name}</button>`).join('')
+      + custom.map((p) => `<button type="button" class="pose-mine" data-pose="${esc(p.id)}" aria-pressed="${p.id === current}" title="Your pose">${esc(p.name)}</button>`).join('')
+      + `<button type="button" class="pose-edit" data-edit aria-expanded="${!editor.hidden}">${editor.hidden ? 'Create pose' : 'Close editor'}</button>`;
+  };
+
+  const drawEditor = () => {
+    const real = v.rig.getJoints()[sel] || [0, 0, 0];
+    const val = fromReal(sel, real);
+    const group = (side) => JOINT_NAMES.filter((j) => (side === 'C' ? !/^[LR]_/.test(j) : j.startsWith(side + '_')));
+    const opt = (j) => `<option value="${j}" ${j === sel ? 'selected' : ''}>${label(j).replace(' (joint)', '')}</option>`;
+    editor.innerHTML = `
+      <div class="pe-row">
+        <label class="pe-joint">Joint <select data-joint>
+          <optgroup label="Spine & head">${group('C').map(opt).join('')}</optgroup>
+          <optgroup label="Left">${group('L').map(opt).join('')}</optgroup>
+          <optgroup label="Right">${group('R').map(opt).join('')}</optgroup>
+        </select></label>
+        <span class="pe-hint">…or click a joint on the model</span>
+      </div>
+      ${['Bend', 'Twist', 'Swing'].map((n, i) => `
+        <label class="slider pe-slider"><span>${n}</span><input type="range" min="-180" max="180" step="1" value="${Math.round(val[i])}" data-axis="${i}"><output>${Math.round(val[i])}°</output></label>`).join('')}
+      <div class="pe-row pe-actions">
+        <label class="check"><input type="checkbox" data-mirror ${mirror ? 'checked' : ''}> Mirror left / right</label>
+        <button type="button" class="btn btn-line btn-sm" data-reset-joint>Reset joint</button>
+        <button type="button" class="btn btn-line btn-sm" data-reset-all>Reset all</button>
+      </div>
+      <div class="pe-row pe-save">
+        <input type="text" maxlength="24" placeholder="Name your pose" data-pose-name aria-label="Pose name">
+        <button type="button" class="btn btn-red btn-sm" data-save>Save pose</button>
+        <button type="button" class="btn btn-line btn-sm" data-share>Copy link</button>
+        ${custom.some((p) => p.id === current) ? '<button type="button" class="btn btn-line btn-sm" data-delete>Delete this pose</button>' : ''}
+      </div>`;
+    v.highlight(sel);
+  };
+
+  const openEditor = (open) => {
+    editor.hidden = !open;
+    v.onPick(open ? (j) => { if (j) { sel = j; drawEditor(); } } : null);
+    if (open) drawEditor(); else v.highlight(null);
+    drawBar();
+  };
+
+  const setAxis = (j, vals) => {
+    v.rig.setJoint(j, toReal(j, vals));
+    const twin = j.startsWith('L_') ? 'R_' + j.slice(2) : j.startsWith('R_') ? 'L_' + j.slice(2) : null;
+    if (mirror && twin) v.rig.setJoint(twin, toReal(twin, vals));
+  };
+
   bar.addEventListener('click', (e) => {
+    if (e.target.closest('[data-edit]')) { openEditor(editor.hidden); return; }
     const b = e.target.closest('[data-pose]'); if (!b) return;
-    current = b.dataset.pose; savePosePref(current); v.setPose(current, true);
-    bar.querySelectorAll('[data-pose]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    current = b.dataset.pose; savePosePref(current); applyCurrent(true);
+    drawBar(); if (!editor.hidden) setTimeout(drawEditor, 500);
   });
-  return { refresh: () => { bar.hidden = v.headOnly; } };
+
+  editor.addEventListener('input', (e) => {
+    const t = e.target;
+    if (t.matches('[data-axis]')) {
+      const vals = [...editor.querySelectorAll('[data-axis]')].map((x) => Number(x.value));
+      t.nextElementSibling.textContent = t.value + '°';
+      setAxis(sel, vals);
+    }
+  });
+  editor.addEventListener('change', (e) => {
+    if (e.target.matches('[data-joint]')) { sel = e.target.value; drawEditor(); }
+    if (e.target.matches('[data-mirror]')) mirror = e.target.checked;
+  });
+  editor.addEventListener('click', async (e) => {
+    const t = e.target.closest('button'); if (!t) return;
+    if (t.matches('[data-reset-joint]')) { setAxis(sel, [0, 0, 0]); drawEditor(); }
+    if (t.matches('[data-reset-all]')) { v.rig.setJoints({}, true); setTimeout(drawEditor, 500); }
+    if (t.matches('[data-save]')) {
+      const input = editor.querySelector('[data-pose-name]');
+      const name = (input.value.trim() || 'My pose').slice(0, 24);
+      const existing = custom.find((p) => p.name.toLowerCase() === name.toLowerCase());
+      const entry = { id: existing?.id || 'c' + Date.now().toString(36), name, joints: v.rig.getJoints() };
+      custom = existing ? custom.map((p) => (p === existing ? entry : p)) : [...custom, entry];
+      saveCustomPoses(custom); current = entry.id; savePosePref(current);
+      drawBar(); drawEditor(); flash(t, 'Saved');
+    }
+    if (t.matches('[data-share]')) {
+      const url = location.origin + location.pathname + '#pose=' + encodePose(v.rig.getJoints());
+      try { await navigator.clipboard.writeText(url); flash(t, 'Link copied'); } catch { prompt('Copy this link:', url); }
+    }
+    if (t.matches('[data-delete]')) {
+      custom = custom.filter((p) => p.id !== current); saveCustomPoses(custom);
+      current = 'tpose'; savePosePref(current); applyCurrent(true); drawBar(); drawEditor();
+    }
+  });
+  const flash = (btn, msg) => { const old = btn.textContent; btn.textContent = msg; setTimeout(() => { btn.textContent = old; }, 1400); };
+
+  drawBar();
+  if (shared) { v.rig.setJoints(shared, false); current = ''; openEditor(true); }
+  else applyCurrent(false);
+  return { refresh: () => { bar.hidden = v.headOnly; if (v.headOnly && !editor.hidden) openEditor(false); } };
 }
