@@ -1,0 +1,12 @@
+# secrets & runtime data never go in git
+config/config.php
+.env
+*.env
+/storage/
+/uploads/
+/vendor/
+node_modules/
+*.sql
+*.log
+.DS_Store
+Thumbs.db
