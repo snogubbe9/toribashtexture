@@ -365,20 +365,8 @@ body.embed { background: transparent; min-height: 0; }
 .viewer-tools [data-act="adjust"][aria-expanded="true"] { background: var(--red); border-color: var(--red); color: #fff; }
 @media (max-width: 700px) { .viewer-panel { left: 14px; right: 14px; width: auto; top: 58px; } }
 
-/* ---------- logo image: hangs over the brand bar and the section nav */
-.topbar-in { position: relative; height: 72px; }
-.logo { display: block; line-height: 0; position: absolute; left: 56px; top: 8px; z-index: 40; }
-.logo img { height: 128px; width: auto; filter: drop-shadow(0 0 1.5px rgba(255,255,255,.55)) drop-shadow(0 4px 10px rgba(0,0,0,.55)); transition: transform .2s; }
-.logo:hover img { transform: rotate(-2deg) scale(1.03); }
-.tagline { margin-left: 156px; }
-.subnav-in { padding-left: calc(56px + 158px); }
-.subnav a:first-child:not([aria-current]) { margin-left: 0; }
-@media (max-width: 1000px) {
-  .logo { left: 28px; } .tagline { display: none; }
-  .subnav-in { padding-left: calc(28px + 158px); }
-}
-@media (max-width: 700px) {
-  .topbar-in { height: 64px; }
-  .logo { position: static; } .logo img { height: 56px; }
-  .subnav-in { padding-left: 16px; }
-}
+/* ---------- logo image: sits inside the brand bar */
+.topbar-in { height: 104px; }
+.logo { display: block; line-height: 0; flex: none; }
+.logo img { height: 92px; width: auto; filter: drop-shadow(0 0 1.5px rgba(255,255,255,.45)); }
+@media (max-width: 700px) { .topbar-in { height: 72px; } .logo img { height: 60px; } }
