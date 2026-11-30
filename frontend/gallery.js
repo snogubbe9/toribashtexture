@@ -12,7 +12,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 
 const SPIN = (Math.PI * 2) / 14;   // one turn every 14 s
-const MAX_TEX = 1024;              // gallery textures are downscaled to save memory
+const MAX_TEX = 4096;              // full quality (originals are at most 2048 wide)
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function webgl() {
@@ -23,7 +23,7 @@ let shared = null;
 async function setup() {
   if (shared) return shared;
   shared = (async () => {
-    const renderer = new WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' });
+    const renderer = new WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
     renderer.outputColorSpace = SRGBColorSpace;
     renderer.toneMapping = NeutralToneMapping;
     renderer.setClearColor(0x000000, 0);
@@ -66,12 +66,12 @@ async function setup() {
     camera.position.set(center.x, center.y + size * 0.08, center.z + size * 1.4);
     camera.lookAt(center.x, center.y - size * 0.06, center.z);
 
-    return { renderer, scene, camera, pivot, head, plain, tga: new TGALoader() };
+    return { renderer, scene, camera, pivot, head, plain, tga: new TGALoader(), aniso: renderer.capabilities.getMaxAnisotropy() };
   })();
   return shared;
 }
 
-async function loadHeadTexture(info, tga) {
+async function loadHeadTexture(info, tga, aniso) {
   const keyBytes = Uint8Array.from(atob(info.key.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
   const key = await crypto.subtle.importKey('raw', keyBytes, 'AES-CTR', false, ['decrypt']);
   const res = await fetch(info.base + 'Head?t=' + encodeURIComponent(info.token), { credentials: 'same-origin', cache: 'no-store' });
@@ -94,6 +94,7 @@ async function loadHeadTexture(info, tga) {
   }
   t.colorSpace = SRGBColorSpace;
   t.minFilter = LinearMipmapLinearFilter; t.magFilter = LinearFilter;
+  t.anisotropy = aniso;
   t.needsUpdate = true;
   return new MeshPhysicalMaterial({ map: t, roughness: 0.78, specularIntensity: 0.18, envMapIntensity: 0.6 });
 }
@@ -109,7 +110,8 @@ function frame(now) {
   const visible = [...cards.values()].filter((c) => c.visible && c.material);
   if (!visible.length || !shared) { running = false; return; }
   shared.then(({ renderer, scene, camera, pivot, head }) => {
-    const dpr = Math.min(2, window.devicePixelRatio || 1) * 1.5;
+    // supersampled: 2x the screen's pixel density (at least 3x CSS pixels, max 4x), then scaled down smoothly
+    const dpr = Math.min(4, Math.max(3, (window.devicePixelRatio || 1) * 2));
     for (const c of visible) {
       const w = c.canvas.clientWidth, h = c.canvas.clientHeight;
       if (!w || !h) continue;
@@ -121,6 +123,7 @@ function frame(now) {
       pivot.rotation.y = c.angle;
       head.material = c.material;
       renderer.render(scene, camera);
+      c.ctx.imageSmoothingQuality = 'high';
       c.ctx.clearRect(0, 0, pw, ph);
       c.ctx.drawImage(renderer.domElement, 0, 0);
     }
@@ -139,11 +142,22 @@ const io = new IntersectionObserver((entries) => {
   kick();
 }, { rootMargin: '200px 0px' });
 
+// Free GPU memory for cards far outside the viewport (full-size textures add up)
+const far = new IntersectionObserver((entries) => {
+  for (const e of entries) {
+    const c = cards.get(e.target);
+    if (!c || e.isIntersecting || !c.material) continue;
+    c.material.map?.dispose(); c.material.dispose();
+    c.material = null; c.loading = false;
+    c.el.classList.remove('is-3d');
+  }
+}, { rootMargin: '1600px 0px' });
+
 async function start(c) {
   c.loading = true;
   try {
     const s = await setup();
-    c.material = await loadHeadTexture(c.info, s.tga);
+    c.material = await loadHeadTexture(c.info, s.tga, s.aniso);
     c.el.classList.add('is-3d');
     kick();
   } catch (err) {
@@ -165,6 +179,7 @@ function register(el) {
   card?.addEventListener('mouseleave', () => { c.hover = false; });
   cards.set(el, c);
   io.observe(el);
+  far.observe(el);
 }
 
 if (webgl() && window.crypto?.subtle) {
