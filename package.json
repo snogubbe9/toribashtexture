@@ -1,0 +1,11 @@
+{
+  "name": "toribashtexture",
+  "private": true,
+  "scripts": {
+    "build": "esbuild frontend/viewer.js --bundle --minify --format=esm --target=es2020 --legal-comments=none --outfile=public/assets/js/viewer.js"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "three": "0.187.0"
+  }
+}

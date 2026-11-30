@@ -2,39 +2,84 @@
 declare(strict_types=1);
 require __DIR__ . '/../app/bootstrap.php';
 
-// Placeholder until the real router lands (phase 2).
-try {
-    $packs = (int) db()->query('SELECT COUNT(*) FROM texture_packs WHERE approved = 1 AND hidden = 0')->fetchColumn();
-    $users = (int) db()->query('SELECT COUNT(*) FROM users')->fetchColumn();
-    $status = "{$packs} textures · {$users} artists & players";
-} catch (Throwable $e) {
+set_exception_handler(function (Throwable $e) {
+    error_log('[tbt] ' . $e);
     http_response_code(500);
-    $status = 'Database not reachable';
+    echo 'Something went wrong. Please try again in a moment.';
+});
+
+start_session();
+
+$method = $_SERVER['REQUEST_METHOD'];
+$path = rawurldecode(parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) ?: '/');
+$path = '/' . trim($path, '/');
+
+// ------------------------------------------------------------ old URLs
+// Forum embeds and old share links must keep working.
+$legacyId = clean_id($_GET['tid'] ?? $_GET['id'] ?? '');
+if (in_array($path, ['/embed.php', '/preview.php', '/index-embed.html'], true)) {
+    $legacyId !== '' ? redirect('/t/' . $legacyId, 301) : redirect('/', 301);
 }
-$build = @trim((string) file_get_contents(TBT_ROOT . '/BUILD')) ?: 'dev';
-?><!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Toribash Texture</title>
-<style>
-  :root { color-scheme: dark; --bg:#0f1115; --fg:#e7e9ee; --muted:#8a90a0; --accent:#e8b04b; }
-  body { margin:0; min-height:100vh; display:grid; place-items:center; background:var(--bg); color:var(--fg);
-         font: 16px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-  main { text-align:center; padding:2rem; }
-  h1 { font-weight:650; letter-spacing:-.02em; margin:0 0 .25rem; font-size:clamp(1.8rem,4vw,2.6rem); }
-  h1 span { color:var(--accent); }
-  p { color:var(--muted); margin:.25rem 0; }
-  small { color:#5b6070; font-family: ui-monospace, monospace; }
-</style>
-</head>
-<body>
-<main>
-  <h1>Toribash <span>Texture</span></h1>
-  <p>The new site is being built.</p>
-  <p><?= e($status) ?></p>
-  <small>build <?= e($build) ?></small>
-</main>
-</body>
-</html>
+if (($path === '/' || $path === '/index.html') && isset($_GET['tid']) && $legacyId !== '') {
+    redirect('/texture/' . $legacyId, 301);
+}
+$oldPages = ['/index.html' => '/', '/login.html' => '/login', '/register.html' => '/register',
+             '/upload.html' => '/upload', '/favorites.html' => '/favorites', '/my_uploads.html' => '/my-uploads',
+             '/collections.html' => '/collections', '/profile.html' => '/settings'];
+if (isset($oldPages[$path])) redirect($oldPages[$path], 301);
+if ($path === '/artist.html' && !empty($_GET['name'])) redirect(url('/', ['artist' => $_GET['name']]), 301);
+
+// ------------------------------------------------------------ routes
+if ($path === '/' && $method === 'GET') {
+    require __DIR__ . '/../app/pages/home.php';
+}
+if (preg_match('#^/texture/([A-Za-z0-9_-]{4,32})$#', $path, $m)) {
+    require __DIR__ . '/../app/pages/texture.php';
+}
+if (preg_match('#^/t/([A-Za-z0-9_-]{4,32})$#', $path, $m)) {
+    require __DIR__ . '/../app/pages/embed.php';
+}
+if (preg_match('#^/download/([A-Za-z0-9_-]{4,32})$#', $path, $m)) {
+    require __DIR__ . '/../app/pages/download.php';
+}
+if ($path === '/login') {
+    require __DIR__ . '/../app/pages/login.php';
+}
+if ($path === '/logout' && $method === 'POST') {
+    check_csrf();
+    if (!empty($_COOKIE['TBREM']) && str_contains($_COOKIE['TBREM'], ':')) {
+        $sel = clean_id(explode(':', $_COOKIE['TBREM'], 2)[0]);
+        db()->prepare('DELETE FROM auth_tokens WHERE selector = ?')->execute([$sel]);
+        set_cookie('TBREM', '', 1);
+    }
+    $_SESSION = [];
+    session_regenerate_id(true);
+    redirect('/');
+}
+if ($path === '/api/favorite' && $method === 'POST') {
+    check_csrf();
+    $u = current_user() ?? json_out(['error' => 'login'], 401);
+    $id = clean_id($_POST['id'] ?? '');
+    find_pack($id) ?? json_out(['error' => 'not found'], 404);
+    if (is_favorite((int)$u['id'], $id)) {
+        db()->prepare('DELETE FROM favorites WHERE user_id = ? AND pack_id = ?')->execute([$u['id'], $id]);
+        $on = false;
+    } else {
+        db()->prepare('INSERT IGNORE INTO favorites (user_id, pack_id) VALUES (?, ?)')->execute([$u['id'], $id]);
+        $on = true;
+    }
+    $st = db()->prepare('SELECT COUNT(*) FROM favorites WHERE pack_id = ?');
+    $st->execute([$id]);
+    json_out(['ok' => true, 'favorite' => $on, 'count' => (int)$st->fetchColumn()]);
+}
+
+// Pages from later phases: friendly placeholder instead of a 404.
+$soon = ['/upload' => 'Upload', '/register' => 'Create account', '/forgot-password' => 'Reset password',
+         '/favorites' => 'Favorites', '/my-uploads' => 'My uploads', '/collections' => 'Collections',
+         '/settings' => 'Settings', '/artists' => 'Artists', '/hall-of-fame' => 'Hall of Fame',
+         '/rules' => 'Rules', '/mod' => 'Mod CP', '/admin' => 'Admin CP'];
+if (isset($soon[$path])) {
+    page('soon', ['title' => $soon[$path]]);
+}
+
+not_found();
