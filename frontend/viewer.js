@@ -1,6 +1,6 @@
 // 3D texture viewer. Built with esbuild into public/assets/js/viewer.js (npm run build).
 import {
-  Texture,
+  Texture, PMREMGenerator, NeutralToneMapping, CanvasTexture, PlaneGeometry, MeshBasicMaterial, Mesh,
   WebGLRenderer, Scene, PerspectiveCamera, HemisphereLight, DirectionalLight, AmbientLight,
   Box3, Vector3, Color, MeshStandardMaterial, SRGBColorSpace, LinearMipmapLinearFilter, LinearFilter,
 } from 'three';
@@ -8,6 +8,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { TGALoader } from 'three/examples/jsm/loaders/TGALoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 
 const isBodyPart = (name) => name === 'Head' || name.startsWith('BP_');
 
@@ -22,16 +23,24 @@ async function mount(root) {
   if (!webglAvailable()) { if (status) status.textContent = '3D preview needs WebGL — showing the thumbnail.'; return; }
 
   const renderer = new WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  // Supersample: render at up to 3x (at least 2x) of the CSS size for crisp, 4K-sharp detail.
+  const quality = () => Math.min(3, Math.max(2, (window.devicePixelRatio || 1) * 1.5));
+  renderer.setPixelRatio(quality());
   renderer.outputColorSpace = SRGBColorSpace;
+  renderer.toneMapping = NeutralToneMapping;   // keeps texture colours true
+  renderer.toneMappingExposure = 1.05;
   root.prepend(renderer.domElement);
 
   const scene = new Scene();
-  const camera = new PerspectiveCamera(35, 1, 1, 5000);
-  scene.add(new HemisphereLight(0xffffff, 0x30343c, 1.4));
-  scene.add(new AmbientLight(0xffffff, 0.35));
-  const key = new DirectionalLight(0xffffff, 1.6); key.position.set(120, 260, 220); scene.add(key);
-  const rim = new DirectionalLight(0xb8c4ff, 0.6); rim.position.set(-200, 150, -200); scene.add(rim);
+  const camera = new PerspectiveCamera(32, 1, 1, 5000);
+  // Studio lighting: soft image-based light + a key and rim light
+  const pmrem = new PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.environmentIntensity = 0.55;
+  scene.add(new HemisphereLight(0xffffff, 0x2a2b30, 0.6));
+  scene.add(new AmbientLight(0xffffff, 0.15));
+  const key = new DirectionalLight(0xffffff, 1.5); key.position.set(140, 280, 240); scene.add(key);
+  const rim = new DirectionalLight(0xdfe6ff, 0.7); rim.position.set(-220, 160, -220); scene.add(rim);
 
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
@@ -91,7 +100,7 @@ async function mount(root) {
         t.flipY = false;
       }
       t.colorSpace = SRGBColorSpace;
-      t.anisotropy = Math.min(8, maxAniso);
+      t.anisotropy = maxAniso;            // sharpest filtering the GPU offers (usually 16x)
       t.minFilter = LinearMipmapLinearFilter; t.magFilter = LinearFilter;
       t.needsUpdate = true;
       return t;
@@ -107,15 +116,27 @@ async function mount(root) {
     const name = m.name || m.parent?.name || '';
     const tex = parts[name] ? await loadTex(name, parts[name]) : null;
     const base = (isBodyPart(name) ? bodyColor : jointColor).clone();
-    m.userData.textured = new MeshStandardMaterial({ map: tex, color: tex ? 0xffffff : base, roughness: 0.62, metalness: 0 });
-    m.userData.colors = new MeshStandardMaterial({ color: base, roughness: 0.62, metalness: 0 });
+    m.userData.textured = new MeshStandardMaterial({ map: tex, color: tex ? 0xffffff : base, roughness: 0.5, metalness: 0 });
+    m.userData.colors = new MeshStandardMaterial({ color: base, roughness: 0.5, metalness: 0 });
     m.userData.wire = new MeshStandardMaterial({ color: 0x9aa3b5, wireframe: true });
     m.material = m.userData.textured;
   }));
 
+  // Soft contact shadow on the floor
+  if (!headObj) {
+    const c = document.createElement('canvas'); c.width = c.height = 256;
+    const g = c.getContext('2d'); const grd = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+    grd.addColorStop(0, 'rgba(0,0,0,0.45)'); grd.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = grd; g.fillRect(0, 0, 256, 256);
+    const shadow = new Mesh(new PlaneGeometry(size.x * 0.9, size.z * 4), new MeshBasicMaterial({ map: new CanvasTexture(c), transparent: true, depthWrite: false }));
+    shadow.rotation.x = -Math.PI / 2; shadow.position.set(center.x, box.min.y + 0.5, center.z);
+    scene.add(shadow);
+  }
+
   // Resize
   const resize = () => {
     const w = root.clientWidth, h = root.clientHeight;
+    renderer.setPixelRatio(quality());
     renderer.setSize(w, h, false);
     camera.aspect = w / h; camera.updateProjectionMatrix();
   };

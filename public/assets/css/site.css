@@ -137,7 +137,7 @@ h1, h2 { margin: 0; }
   background-size: 34px 34px; transform: perspective(220px) rotateX(58deg); transform-origin: bottom;
   -webkit-mask-image: linear-gradient(to top, #000 30%, transparent); mask-image: linear-gradient(to top, #000 30%, transparent);
 }
-.card-img img { position: relative; height: 88%; width: auto; object-fit: contain; filter: drop-shadow(0 10px 14px rgba(0,0,0,.35)); }
+.card-img img { position: absolute; inset: 6% 0; margin: auto; width: 100%; height: 88%; object-fit: contain; object-position: center; filter: drop-shadow(0 10px 14px rgba(0,0,0,.35)); }
 .badge { position: absolute; top: 10px; left: 10px; font: 600 15px/1 var(--cond); text-transform: uppercase; padding: 5px 8px; background: var(--top); color: #fff; }
 .rank { position: absolute; top: 0; left: 0; font: italic 800 22px/1 var(--cond); padding: 7px 12px 6px 10px; background: var(--red); color: #fff; }
 .card-body { padding: 12px 18px 14px; display: flex; flex-direction: column; min-width: 0; border-top: 1px solid var(--line-2); }
