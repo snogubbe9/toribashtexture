@@ -76,7 +76,7 @@ function list_packs(array $f, int $page = 1, int $per = PER_PAGE): array {
     $st = db()->prepare("SELECT COUNT(*) FROM texture_packs p WHERE $w");
     $st->execute($args);
     $total = (int)$st->fetchColumn();
-    $st = db()->prepare("SELECT p.id, p.title, p.artist, p.views, p.kind, p.thumbnail_path, p.created_at,
+    $st = db()->prepare("SELECT p.id, p.title, p.artist, p.views, p.kind, p.thumbnail_path, p.textures_json, p.created_at,
                                 (SELECT COUNT(*) FROM favorites f WHERE f.pack_id = p.id) AS favs
                          FROM texture_packs p WHERE $w ORDER BY $order LIMIT $per OFFSET $offset");
     $st->execute($args);
@@ -85,7 +85,7 @@ function list_packs(array $f, int $page = 1, int $per = PER_PAGE): array {
 
 /** Most viewed uploads of the last 14 days, topped up with all-time favourites. */
 function hall_of_fame(int $n = 6): array {
-    $sql = "SELECT p.id, p.title, p.artist, p.views, p.kind, p.thumbnail_path FROM texture_packs p
+    $sql = "SELECT p.id, p.title, p.artist, p.views, p.kind, p.thumbnail_path, p.textures_json FROM texture_packs p
             WHERE " . public_where() . " %s ORDER BY p.views DESC LIMIT $n";
     $rows = db()->query(sprintf($sql, 'AND p.created_at >= NOW() - INTERVAL 14 DAY'))->fetchAll();
     if (count($rows) < $n) {
@@ -134,7 +134,7 @@ function find_pack(string $id): ?array {
 }
 
 function related_packs(array $p, int $n = 6): array {
-    $st = db()->prepare("SELECT p.id, p.title, p.artist, p.views, p.kind, p.thumbnail_path FROM texture_packs p
+    $st = db()->prepare("SELECT p.id, p.title, p.artist, p.views, p.kind, p.thumbnail_path, p.textures_json FROM texture_packs p
                          WHERE " . public_where() . " AND p.id <> ? AND (p.kind = ? OR p.artist = ?)
                          ORDER BY (p.artist = ?) DESC, p.views DESC LIMIT $n");
     $st->execute([$p['id'], $p['kind'], $p['artist'], $p['artist']]);

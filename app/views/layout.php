@@ -26,6 +26,7 @@ $navItems = ['browse' => ['/', 'Browse'], 'hof' => ['/hall-of-fame', 'Hall of Fa
 <link rel="preload" href="/assets/fonts/bc-600.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="<?= $asset('/assets/css/site.css') ?>">
 <script type="module" src="<?= $asset('/assets/js/site.js') ?>"></script>
+<script type="module" src="<?= $asset('/assets/js/gallery.js') ?>"></script>
 <?php if (!empty($viewer)): ?><script type="module" src="<?= $asset('/assets/js/viewer.js') ?>"></script><?php endif ?>
 </head>
 <body data-csrf="<?= e(csrf_token()) ?>">
