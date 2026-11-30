@@ -368,5 +368,5 @@ body.embed { background: transparent; min-height: 0; }
 /* ---------- logo image: sits inside the brand bar */
 .topbar-in { height: 104px; }
 .logo { display: block; line-height: 0; flex: none; }
-.logo img { height: 92px; width: auto; filter: drop-shadow(0 0 1.5px rgba(255,255,255,.45)); }
+.logo img { height: 92px; width: auto; }
 @media (max-width: 700px) { .topbar-in { height: 72px; } .logo img { height: 60px; } }
