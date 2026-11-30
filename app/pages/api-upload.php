@@ -70,12 +70,12 @@ foreach ($f['name'] as $i => $name) {
 }
 if (!$accepted) $fail('No texture files received.');
 
-/** Minimal TGA sanity check: known image type, sane size, 24/32-bit. */
+/** Minimal TGA sanity check: a type three.js can decode (colour-mapped, true-colour, greyscale, RLE or not), sane size. */
 function tga_ok(string $path): bool {
     $h = @file_get_contents($path, false, null, 0, 18);
     if ($h === false || strlen($h) < 18) return false;
     $type = ord($h[2]); $w = unpack('v', substr($h, 12, 2))[1]; $hgt = unpack('v', substr($h, 14, 2))[1]; $bpp = ord($h[16]);
-    return in_array($type, [2, 3, 10, 11], true) && $w >= 4 && $hgt >= 4 && $w <= 8192 && $hgt <= 8192 && in_array($bpp, [8, 24, 32], true);
+    return in_array($type, [1, 2, 3, 9, 10, 11], true) && $w >= 4 && $hgt >= 4 && $w <= 8192 && $hgt <= 8192 && in_array($bpp, [8, 15, 16, 24, 32], true);
 }
 
 // Thumbnail rendered in the browser: re-encode server-side (validates it and strips metadata)

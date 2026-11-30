@@ -10,6 +10,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { TGALoader } from 'three/examples/jsm/loaders/TGALoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { grade } from './colorgrade.js';
+import { bytesToTexture } from './viewer-core.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 
 const SPIN = (Math.PI * 2) / 14;   // one turn every 14 s
@@ -81,7 +82,7 @@ async function loadHeadTexture(info, tga, aniso) {
   const plain = await crypto.subtle.decrypt({ name: 'AES-CTR', counter: buf.slice(0, 16), length: 128 }, key, buf.slice(16));
   let t;
   if (info.ext === 'tga') {
-    t = tga.parse(plain);
+    t = await bytesToTexture(plain, 'tga', aniso);
   } else {
     const blob = new Blob([plain], { type: info.ext === 'jpg' || info.ext === 'jpeg' ? 'image/jpeg' : info.ext === 'webp' ? 'image/webp' : 'image/png' });
     const probe = await createImageBitmap(blob);

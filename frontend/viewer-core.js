@@ -1,6 +1,6 @@
 // Reusable 3D viewer: texture page, uploader preview and thumbnail rendering share this.
 import {
-  Raycaster, Vector2,
+  Raycaster, Vector2, DataTexture, RGBAFormat, UnsignedByteType,
   Texture, MeshPhysicalMaterial, PMREMGenerator, NeutralToneMapping, CanvasTexture, PlaneGeometry, MeshBasicMaterial, Mesh,
   WebGLRenderer, Scene, PerspectiveCamera, HemisphereLight, DirectionalLight, Clock,
   Box3, Vector3, Color, MeshStandardMaterial, SRGBColorSpace, LinearMipmapLinearFilter, LinearFilter,
@@ -29,7 +29,12 @@ const loadModel = (url) => (modelPromise ??= new GLTFLoader().setMeshoptDecoder(
 export async function bytesToTexture(data, ext, aniso = 8) {
   let t;
   if (ext === 'tga') {
-    t = tga.parse(data instanceof Blob ? await data.arrayBuffer() : data);
+    // TGALoader.parse returns raw pixel data (not a Texture) in current three.js
+    const d = tga.parse(data instanceof Blob ? await data.arrayBuffer() : data);
+    if (!d?.data || !d.width || !d.height) throw new Error('Unreadable TGA');
+    t = new DataTexture(d.data, d.width, d.height, RGBAFormat, UnsignedByteType);
+    t.flipY = d.flipY ?? true;
+    t.generateMipmaps = true;
   } else {
     const blob = data instanceof Blob ? data : new Blob([data], { type: ext === 'jpg' || ext === 'jpeg' ? 'image/jpeg' : ext === 'webp' ? 'image/webp' : 'image/png' });
     const bmp = await createImageBitmap(blob, { imageOrientation: 'flipY' });
