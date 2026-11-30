@@ -158,11 +158,17 @@ h1, h2 { margin: 0; }
 .section-bar .see-all { margin-left: auto; font: 600 21px var(--cond); text-transform: uppercase; color: var(--red); display: inline-flex; align-items: center; gap: 8px; }
 .section-bar .see-all:hover { color: var(--red-hover); }
 
+/* Hall of Fame sits right under the page title on the home page */
+.section-bar-top { border-top: 0; padding-top: 0; margin-top: 18px; }
+.grid-hof { grid-template-columns: repeat(6, minmax(0, 1fr)); }   /* always one full row */
+@media (max-width: 1250px) { .grid-hof { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 700px) { .grid-hof { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
 /* ---------- ads (placeholders until a network is plugged in) */
 .ad { display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .ad-label { font: 600 13px var(--cond); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .ad-slot { width: 100%; border: 1px dashed var(--line-2); background: var(--surface-2); display: grid; place-items: center; color: var(--muted); font-size: 13px; }
-.ad-leaderboard { max-width: 728px; margin: 40px auto 0; }
+.ad-leaderboard { max-width: 728px; margin: 40px auto 44px; }
 .ad-leaderboard .ad-slot { height: 90px; }
 .ad-card { border: 1px dashed var(--line-2); background: var(--surface-2); justify-content: center; min-height: 240px; padding: 16px; }
 .ad-card .ad-slot { border: 0; background: none; }

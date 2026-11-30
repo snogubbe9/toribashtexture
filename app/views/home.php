@@ -16,6 +16,20 @@ $tabLabels = ['head' => 'Heads', 'full' => 'Full sets', 'body' => 'Body parts', 
   </form>
 </div>
 
+<?php if ($fame): ?>
+<section aria-labelledby="hof">
+  <div class="section-bar section-bar-top">
+    <h2 id="hof" class="slant">Hall of Fame</h2>
+    <span class="desc">Most viewed textures in the last 14 days</span>
+    <a class="see-all" href="/hall-of-fame">See all <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+  </div>
+  <div class="grid grid-hof">
+    <?php foreach ($fame as $i => $p) echo render('card', ['p' => $p, 'rank' => $i + 1]); ?>
+  </div>
+</section>
+<?php $size = 'leaderboard'; require __DIR__ . '/ad.php'; ?>
+<?php endif ?>
+
 <div class="tabs-row">
   <nav class="tabs" aria-label="Texture type">
     <a class="tab" href="<?= e($q(['type' => null, 'page' => null])) ?>" <?= $f['kind'] === '' ? 'aria-current="true"' : '' ?>>All</a>
@@ -51,18 +65,4 @@ $tabLabels = ['head' => 'Heads', 'full' => 'Full sets', 'body' => 'Body parts', 
   <a class="btn btn-line btn-lg" id="load-more" href="<?= e($q(['page' => $pageNo + 1])) ?>" data-next="<?= $pageNo + 1 ?>">Load more</a>
 </div>
 <?php endif ?>
-<?php endif ?>
-
-<?php if ($fame): ?>
-<section aria-labelledby="hof">
-  <div class="section-bar">
-    <h2 id="hof" class="slant">Hall of Fame</h2>
-    <span class="desc">Most viewed textures in the last 14 days</span>
-    <a class="see-all" href="/hall-of-fame">See all <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
-  </div>
-  <div class="grid">
-    <?php foreach ($fame as $i => $p) echo render('card', ['p' => $p, 'rank' => $i + 1]); ?>
-  </div>
-</section>
-<?php $size = 'leaderboard'; require __DIR__ . '/ad.php'; ?>
 <?php endif ?>
