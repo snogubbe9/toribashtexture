@@ -50,6 +50,7 @@ function viewer_config(array $p): array {
         'parts' => $parts,
         'body'  => $p['body_color'] ?: '#ffffff',
         'joint' => $p['joint_color'] ?: '#ffffff',
+        'bg'    => $p['bg'] ?? null,
     ] + tex_grant($p['id']);
 }
 

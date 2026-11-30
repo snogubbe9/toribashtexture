@@ -42,6 +42,12 @@ if (preg_match('#^/t/([A-Za-z0-9_-]{4,32})$#', $path, $m)) {
 if (preg_match('#^/tex/([A-Za-z0-9_-]{4,32})/([A-Za-z0-9_-]{1,40})$#', $path, $m) && $method === 'GET') {
     serve_texture($m[1], $m[2]);
 }
+if ($path === '/upload' && $method === 'GET') {
+    require __DIR__ . '/../app/pages/upload.php';
+}
+if ($path === '/api/upload' && $method === 'POST') {
+    require __DIR__ . '/../app/pages/api-upload.php';
+}
 if ($path === '/login') {
     require __DIR__ . '/../app/pages/login.php';
 }
@@ -74,7 +80,7 @@ if ($path === '/api/favorite' && $method === 'POST') {
 }
 
 // Pages from later phases: friendly placeholder instead of a 404.
-$soon = ['/upload' => 'Upload', '/register' => 'Create account', '/forgot-password' => 'Reset password',
+$soon = ['/register' => 'Create account', '/forgot-password' => 'Reset password',
          '/favorites' => 'Favorites', '/my-uploads' => 'My uploads', '/collections' => 'Collections',
          '/settings' => 'Settings', '/artists' => 'Artists', '/hall-of-fame' => 'Hall of Fame',
          '/rules' => 'Rules', '/mod' => 'Mod CP', '/admin' => 'Admin CP'];

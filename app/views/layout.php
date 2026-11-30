@@ -29,6 +29,7 @@ $navItems = ['browse' => ['/', 'Browse'], 'hof' => ['/hall-of-fame', 'Hall of Fa
 <script type="module" src="<?= $asset('/assets/js/site.js') ?>"></script>
 <script type="module" src="<?= $asset('/assets/js/gallery.js') ?>"></script>
 <?php if (!empty($viewer)): ?><script type="module" src="<?= $asset('/assets/js/viewer.js') ?>"></script><?php endif ?>
+<?php if (!empty($uploader)): ?><script type="module" src="<?= $asset('/assets/js/upload.js') ?>"></script><?php endif ?>
 </head>
 <body data-csrf="<?= e(csrf_token()) ?>">
 <a class="skip" href="#main">Skip to content</a>

@@ -2,7 +2,7 @@
   "name": "toribashtexture",
   "private": true,
   "scripts": {
-    "build": "esbuild frontend/viewer.js frontend/gallery.js --bundle --splitting --minify --format=esm --target=es2020 --legal-comments=none --outdir=public/assets/js --chunk-names=chunks/[name]-[hash]"
+    "build": "esbuild frontend/viewer.js frontend/gallery.js frontend/upload.js --bundle --splitting --minify --format=esm --target=es2020 --legal-comments=none --outdir=public/assets/js --chunk-names=chunks/[name]-[hash]"
   },
   "devDependencies": {
     "esbuild": "^0.25.0",

@@ -18,9 +18,34 @@ const SORTS = [
 
 const PER_PAGE = 30;
 
+/** Toribash body parts + joints = mesh names in tori.glb */
+const BODY_PARTS = ['Head', 'BP_Breast', 'BP_Chest', 'BP_Stomach', 'BP_Groin', 'BP_R_Pec', 'BP_L_Pec', 'BP_R_Biceps', 'BP_L_Biceps',
+    'BP_R_Triceps', 'BP_L_Triceps', 'BP_R_Hand', 'BP_L_Hand', 'BP_R_Thigh', 'BP_L_Thigh', 'BP_R_Leg', 'BP_L_Leg', 'BP_R_Foot', 'BP_L_Foot'];
+const JOINT_PARTS = ['Neck', 'Chest', 'Lumbar', 'Abs', 'R_Pec', 'L_Pec', 'R_Shoulder', 'L_Shoulder', 'R_Elbow', 'L_Elbow',
+    'R_Wrist', 'L_Wrist', 'R_Glute', 'L_Glute', 'R_Hip', 'L_Hip', 'R_Knee', 'L_Knee', 'R_Ankle', 'L_Ankle'];
+const PART_ALIASES = ['JointChest' => 'Chest', 'L_Leg' => 'BP_L_Leg', 'R_Leg' => 'BP_R_Leg', 'Stomach' => 'BP_Stomach'];
+
+/** Map a stored texture key (old uploads used a few aliases) to the mesh name, or '' if unknown. */
+function canonical_part(string $key): string {
+    if (isset(PART_ALIASES[$key])) return PART_ALIASES[$key];
+    static $lookup = null;
+    $lookup ??= array_change_key_case(array_combine(array_merge(BODY_PARTS, JOINT_PARTS), array_merge(BODY_PARTS, JOINT_PARTS)));
+    return $lookup[strtolower($key)] ?? '';
+}
+
+/** Textures keyed by mesh name => stored path. */
+function canonical_textures(array $textures): array {
+    $out = [];
+    foreach ($textures as $k => $path) {
+        $c = canonical_part((string)$k);
+        if ($c !== '' && !isset($out[$c])) $out[$c] = $path;
+    }
+    return $out;
+}
+
 /** Classify a pack from its texture keys (Head, BP_* = body parts, the rest = joints). */
 function pack_kind(array $textures): string {
-    $keys = array_keys($textures);
+    $keys = array_keys(canonical_textures($textures));
     if (!$keys) return 'mixed';
     $head = in_array('Head', $keys, true);
     $bp = count(array_filter($keys, fn($k) => str_starts_with($k, 'BP_')));
@@ -42,6 +67,15 @@ function ensure_schema(): void {
     $idx = $pdo->query("SHOW INDEX FROM texture_packs WHERE Key_name = 'idx_listing'")->fetch();
     if (!$idx) {
         $pdo->exec("ALTER TABLE texture_packs ADD INDEX idx_listing (approved, hidden, unlisted, created_at)");
+    }
+    if (!$pdo->query("SHOW COLUMNS FROM texture_packs LIKE 'bg'")->fetch()) {
+        $pdo->exec("ALTER TABLE texture_packs ADD COLUMN bg VARCHAR(20) NULL AFTER joint_color");
+    }
+    // v2 of the type rules (aliases understood): recompute once
+    $ver = (int)($pdo->query("SELECT v FROM site_settings WHERE k = 'kind_version'")->fetchColumn() ?: 0);
+    if ($ver < 2) {
+        $pdo->exec("UPDATE texture_packs SET kind = NULL");
+        $pdo->prepare("REPLACE INTO site_settings (k, v) VALUES ('kind_version', '2')")->execute();
     }
     $rows = $pdo->query("SELECT id, textures_json FROM texture_packs WHERE kind IS NULL")->fetchAll();
     $up = $pdo->prepare('UPDATE texture_packs SET kind = ? WHERE id = ?');
@@ -127,7 +161,7 @@ function find_pack(string $id): ?array {
     $visible = (int)$p['approved'] === 1 && (int)$p['hidden'] === 0;
     $u = current_user();
     if (!$visible && !is_staff($u) && !($u && (int)$u['id'] === (int)$p['author_id'])) return null;
-    $p['textures'] = json_decode((string)$p['textures_json'], true) ?: [];
+    $p['textures'] = canonical_textures(json_decode((string)$p['textures_json'], true) ?: []);
     $p['tags'] = json_decode((string)$p['tags_json'], true) ?: [];
     $p['kind'] = $p['kind'] ?: pack_kind($p['textures']);
     return $p;
