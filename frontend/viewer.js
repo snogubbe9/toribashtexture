@@ -8,7 +8,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { TGALoader } from 'three/examples/jsm/loaders/TGALoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
-import { desaturate } from './desaturate.js';
+import { grade, mountPanel } from './colorgrade.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 
 const isBodyPart = (name) => name === 'Head' || name.startsWith('BP_');
@@ -119,8 +119,8 @@ async function mount(root) {
     const tex = parts[name] ? await loadTex(name, parts[name]) : null;
     const base = (isBodyPart(name) ? bodyColor : jointColor).clone();
     // Matte, low-specular skin: reflections no longer wash dark colours out to grey
-    m.userData.textured = desaturate(new MeshPhysicalMaterial({ map: tex, color: tex ? 0xffffff : base, roughness: 0.78, metalness: 0, specularIntensity: 0.18, envMapIntensity: 0.6 }));
-    m.userData.colors = desaturate(new MeshPhysicalMaterial({ color: base, roughness: 0.78, metalness: 0, specularIntensity: 0.18, envMapIntensity: 0.6 }));
+    m.userData.textured = grade(new MeshPhysicalMaterial({ map: tex, color: tex ? 0xffffff : base, roughness: 0.78, metalness: 0, specularIntensity: 0.18, envMapIntensity: 0.6 }));
+    m.userData.colors = grade(new MeshPhysicalMaterial({ color: base, roughness: 0.78, metalness: 0, specularIntensity: 0.18, envMapIntensity: 0.6 }));
     m.userData.wire = new MeshStandardMaterial({ color: 0x9aa3b5, wireframe: true });
     m.material = m.userData.textured;
   }));
@@ -152,6 +152,9 @@ async function mount(root) {
   new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible && !raf) loop(); }).observe(root);
   loop();
   root.classList.add('ready');
+
+  // Colour sliders (saturation + RGB), saved per visitor
+  mountPanel(root);
 
   // Controls UI
   root.querySelectorAll('[data-mode]').forEach((btn) => btn.addEventListener('click', () => {

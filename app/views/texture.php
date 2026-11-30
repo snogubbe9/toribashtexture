@@ -25,9 +25,18 @@ $u = current_user();
         <button type="button" data-mode="colors" aria-pressed="false">Colors only</button>
         <button type="button" data-mode="wireframe" aria-pressed="false">Wireframe</button>
       </div>
+      <div class="viewer-panel" id="colour-panel" data-colour-panel hidden>
+        <h3>Colours <button type="button" data-reset>Reset</button></h3>
+        <label class="slider" data-ch="s"><span>Saturation</span><input type="range" name="s" min="0" max="150" step="1"><output>82%</output></label>
+        <label class="slider" data-ch="r"><span>Red</span><input type="range" name="r" min="0" max="150" step="1"><output>100%</output></label>
+        <label class="slider" data-ch="g"><span>Green</span><input type="range" name="g" min="0" max="150" step="1"><output>100%</output></label>
+        <label class="slider" data-ch="b"><span>Blue</span><input type="range" name="b" min="0" max="150" step="1"><output>100%</output></label>
+        <p class="panel-note">Only changes how previews look for you — saved in this browser.</p>
+      </div>
       <div class="viewer-bar">
         <span class="viewer-hint">Drag to orbit · scroll to zoom</span>
         <span class="viewer-tools">
+          <button type="button" class="icon-btn" data-act="adjust" aria-label="Adjust colours" aria-expanded="false" aria-controls="colour-panel"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></button>
           <button type="button" class="icon-btn" data-act="spin" aria-label="Toggle auto-rotate" aria-pressed="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg></button>
           <button type="button" class="icon-btn" data-act="reset" aria-label="Reset camera"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
           <button type="button" class="icon-btn" data-act="full" aria-label="Fullscreen"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>

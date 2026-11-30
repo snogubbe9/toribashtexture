@@ -318,7 +318,7 @@ body.embed { background: transparent; min-height: 0; }
 .cs-tag { font-size: 13px; line-height: 1.35; color: #d8cdea; }
 .cs-cta { font: 600 13px "Pixelify Sans", sans-serif; letter-spacing: .12em; text-transform: uppercase; color: #0d1a09; background: var(--cs-green); padding: 9px 14px; border: 2px solid #0b0810; box-shadow: 3px 3px 0 #0b0810; white-space: nowrap; }
 .cs:hover .cs-cta { background: #8af078; }
-.cs-wiz { border: 2px solid #0b0810; box-shadow: 3px 3px 0 rgba(0,0,0,.6); image-rendering: auto; }
+.cs-wiz { border: 2px solid #0b0810; box-shadow: 3px 3px 0 rgba(0,0,0,.6); image-rendering: auto; background: #ffff5c; }
 
 .cs-lb { display: flex; align-items: center; gap: 16px; width: 100%; height: 90px; padding: 0 18px 0 13px; border: 1px solid #2a2033; }
 .cs-lb::before { background-image: url(/assets/ads/cs-strip.webp); background-position: 70% 50%; }
@@ -349,3 +349,18 @@ body.embed { background: transparent; min-height: 0; }
   .cs-lb .cs-wiz { width: 52px; height: 52px; }
   .cs-lb .cs-logo { font-size: 24px; }
 }
+
+/* ---------- viewer colour adjust panel */
+.viewer-panel { position: absolute; top: 14px; right: 14px; z-index: 3; width: 250px; background: var(--surface); border: 1px solid var(--line-2); padding: 14px 16px 12px; box-shadow: 0 12px 30px rgba(0,0,0,.35); }
+.viewer-panel[hidden] { display: none; }
+.viewer-panel h3 { margin: 0 0 10px; font: 400 20px var(--boom); text-transform: uppercase; display: flex; justify-content: space-between; align-items: center; }
+.viewer-panel h3 button { font: 600 14px var(--cond); text-transform: uppercase; background: none; border: 0; color: var(--red); cursor: pointer; padding: 0; }
+.slider { display: grid; grid-template-columns: 74px 1fr 42px; align-items: center; gap: 8px; margin-bottom: 6px; font-size: 13px; color: var(--text-2); }
+.slider output { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
+.slider input[type=range] { width: 100%; accent-color: var(--red); height: 22px; margin: 0; }
+.slider[data-ch="r"] input { accent-color: #e5484d; }
+.slider[data-ch="g"] input { accent-color: #3fb68b; }
+.slider[data-ch="b"] input { accent-color: #4d8ff0; }
+.viewer-panel .panel-note { margin: 6px 0 0; font-size: 12px; color: var(--muted); }
+.viewer-tools [data-act="adjust"][aria-expanded="true"] { background: var(--red); border-color: var(--red); color: #fff; }
+@media (max-width: 700px) { .viewer-panel { left: 14px; right: 14px; width: auto; top: 58px; } }

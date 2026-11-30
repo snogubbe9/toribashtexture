@@ -16,7 +16,7 @@ if ($size === 'leaderboard'): ?>
 <aside class="ad ad-leaderboard" aria-label="Advertisement">
   <span class="ad-label">Advertisement</span>
   <a class="cs cs-lb" href="<?= e($href) ?>" target="_blank" rel="sponsored noopener">
-    <img class="cs-wiz" src="/assets/ads/cs-wizard.webp" alt="" width="64" height="64" loading="lazy">
+    <img class="cs-wiz" src="/assets/ads/cs-knight.webp" alt="" width="64" height="64" loading="lazy">
     <span class="cs-text">
       <span class="cs-logo">Crypt <b>Swarm</b></span>
       <span class="cs-tag">Survive the horde. Slay the boss. Free pixel roguelite with 4-player co-op.</span>
@@ -28,7 +28,7 @@ if ($size === 'leaderboard'): ?>
 <a class="card cs cs-card" href="<?= e($href) ?>" target="_blank" rel="sponsored noopener" aria-label="Advertisement: Crypt Swarm, a free pixel roguelite">
   <span class="cs-card-img">
     <span class="cs-sponsor">Sponsored</span>
-    <img class="cs-wiz" src="/assets/ads/cs-wizard.webp" alt="" width="72" height="72" loading="lazy">
+    <img class="cs-wiz" src="/assets/ads/cs-knight.webp" alt="" width="72" height="72" loading="lazy">
   </span>
   <span class="card-body">
     <span class="cs-logo">Crypt <b>Swarm</b></span>
@@ -39,7 +39,7 @@ if ($size === 'leaderboard'): ?>
 <aside class="ad ad-box" aria-label="Advertisement">
   <span class="ad-label">Advertisement</span>
   <a class="cs cs-box" href="<?= e($href) ?>" target="_blank" rel="sponsored noopener">
-    <img class="cs-wiz" src="/assets/ads/cs-wizard.webp" alt="" width="84" height="84" loading="lazy">
+    <img class="cs-wiz" src="/assets/ads/cs-knight.webp" alt="" width="84" height="84" loading="lazy">
     <span class="cs-logo">Crypt <b>Swarm</b></span>
     <span class="cs-tag">Survive the horde. Slay the boss.<br>Play free — solo or 4-player co-op.</span>
     <span class="cs-cta">Play free in browser</span>
