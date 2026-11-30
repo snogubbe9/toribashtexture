@@ -9,7 +9,8 @@ return [
     'max_upload_bytes' => 20 * 1024 * 1024,
     'max_files_per_pack' => 80,
     'ads' => [
-        'enabled' => true,   // false hides every ad slot
+        'enabled' => true,          // false hides every ad slot
+        'house'   => 'cryptswarm',  // house ads for Crypt Swarm; null = empty placeholders
     ],
     'discord' => [
         'mod_queue'   => '',
