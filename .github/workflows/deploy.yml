@@ -1,8 +1,8 @@
 name: Deploy
 
+# Paused: manual runs only for now (Actions -> Deploy -> Run workflow).
+# To turn auto-deploy back on, add:  push: { branches: [main] }
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 concurrency:
