@@ -32,6 +32,7 @@
         </span>
       </div>
     </div>
+    <div class="pose-bar" data-pose-bar role="group" aria-label="Pose"></div>
     <p class="up-coverage" data-coverage>No textures yet — the tori shows your body and joint colours.</p>
   </section>
 

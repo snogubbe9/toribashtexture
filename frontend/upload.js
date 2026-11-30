@@ -1,5 +1,5 @@
 // Upload page: auto-detects parts from file names, live 3D preview, colours, background, thumbnail, upload with progress.
-import { createViewer, wireControls, webglAvailable } from './viewer-core.js';
+import { createViewer, wireControls, webglAvailable, mountPoses } from './viewer-core.js';
 import { mountPanel } from './colorgrade.js';
 import { BACKGROUNDS, DEFAULT_BG } from './backgrounds.js';
 import { BODY, JOINTS, ALL, label, detectPart, isBodyPart } from './parts.js';
@@ -42,6 +42,7 @@ async function init() {
   let seq = 0;
   let bg = DEFAULT_BG;
   let viewer = null;
+  let poseBar = null;
 
   // ---------------------------------------------------------------- viewer
   if (webglAvailable()) {
@@ -49,6 +50,7 @@ async function init() {
       viewer = await createViewer(vroot, { body: '#ffffff', joint: '#ffffff', background: bg });
       wireControls(vroot, viewer);
       mountPanel(vroot);
+      poseBar = mountPoses(root.querySelector('[data-pose-bar]'), viewer);
     } catch (e) { console.error(e); vroot.querySelector('[data-status]').textContent = 'Could not start the 3D preview.'; }
   } else {
     vroot.querySelector('[data-status]').textContent = '3D preview needs WebGL.';
@@ -134,6 +136,7 @@ async function init() {
       ? `Showing ${parts.length} of ${ALL.length} parts. Parts without a texture use your body / joint colors.`
       : 'No textures yet — the tori shows your body and joint colours.';
     kindEl.textContent = kindOf(parts);
+    poseBar?.refresh();
     clearBtn.hidden = rows.length === 0;
     validate();
   }

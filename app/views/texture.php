@@ -47,6 +47,7 @@ $u = current_user();
       </div>
     </div>
 
+    <div class="pose-bar" data-pose-bar role="group" aria-label="Pose"></div>
     <div class="files">
       <h2>In this pack <span class="muted small">· <?= count($parts) ?> <?= count($parts) === 1 ? 'file' : 'files' ?></span></h2>
       <ul class="parts">

@@ -12,6 +12,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { grade } from './colorgrade.js';
 import { Background } from './backgrounds.js';
 import { isBodyPart } from './parts.js';
+import { buildRig, POSES, loadPosePref, savePosePref } from './poses.js';
 
 export const webglAvailable = () => {
   try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; }
@@ -77,6 +78,7 @@ export async function createViewer(root, opts = {}) {
   const model = gltf.scene.clone(true);
   scene.add(model);
   const box = new Box3().setFromObject(model);
+  const rig = buildRig(model);
   const size = box.getSize(new Vector3());
   const center = box.getCenter(new Vector3());
   const radius = Math.max(size.x, size.y, size.z);
@@ -151,8 +153,11 @@ export async function createViewer(root, opts = {}) {
   const ro = new ResizeObserver(resize); ro.observe(root); resize();
   const clock = new Clock();
   let visible = true, raf = 0, alive = true;
+  let last = performance.now();
   const loop = () => {
     if (!alive) return;
+    const now = performance.now(); const dt = Math.min(0.1, (now - last) / 1000); last = now;
+    rig?.update(dt);
     controls.update();
     renderer.clear();
     if (bgOn) bg.render(renderer, clock.getElapsedTime());
@@ -172,6 +177,8 @@ export async function createViewer(root, opts = {}) {
       if (tex) textures[part] = tex; else delete textures[part];
       paint();
     },
+    setPose(id, animate = true) { rig?.setPose(id, animate); },
+    get headOnly() { const k = Object.keys(textures); return k.length === 1 && k[0] === 'Head'; },
     setColors(b, j) { body.set(b || '#ffffff'); joint.set(j || '#ffffff'); paint(); },
     setBackground(id) { bgOn = !!id; if (id) bg.set(id); root.classList.toggle('has-bg', bgOn); },
     setMode(m) { mode = m; paint(); },
@@ -227,4 +234,23 @@ export function wireControls(root, v) {
   root.querySelector('[data-act="reset"]')?.addEventListener('click', () => v.reset());
   root.querySelector('[data-act="full"]')?.addEventListener('click', () => { document.fullscreenElement ? document.exitFullscreen() : root.requestFullscreen?.(); });
   v.controls.addEventListener('start', () => { if (v.controls.autoRotate) { v.controls.autoRotate = false; spin?.setAttribute('aria-pressed', 'false'); } });
+}
+
+/** Pose chips under the viewer ([data-pose-bar]); the visitor's choice is remembered. Hidden for head-only packs. */
+export function mountPoses(bar, v) {
+  if (!bar) return;
+  let current = loadPosePref();
+  const draw = () => {
+    bar.hidden = v.headOnly;
+    bar.innerHTML = '<span class="pose-label">Pose</span>' + Object.entries(POSES).map(([id, p]) =>
+      `<button type="button" data-pose="${id}" aria-pressed="${id === current}">${p.name}</button>`).join('');
+  };
+  draw();
+  v.setPose(current, false);
+  bar.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-pose]'); if (!b) return;
+    current = b.dataset.pose; savePosePref(current); v.setPose(current, true);
+    bar.querySelectorAll('[data-pose]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+  });
+  return { refresh: () => { bar.hidden = v.headOnly; } };
 }

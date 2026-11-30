@@ -1,5 +1,5 @@
 // Texture page + embed viewer. Textures arrive encrypted (AES-CTR, 16-byte IV prefix) and are decrypted in memory.
-import { createViewer, wireControls, webglAvailable } from './viewer-core.js';
+import { createViewer, wireControls, webglAvailable, mountPoses } from './viewer-core.js';
 import { mountPanel } from './colorgrade.js';
 import { BACKGROUNDS, DEFAULT_BG, loadBgPref, saveBgPref } from './backgrounds.js';
 
@@ -29,6 +29,7 @@ async function mount(root) {
 
   wireControls(root, v);
   mountPanel(root);
+  mountPoses(document.querySelector('[data-pose-bar]'), v);
 
   // Background picker: visitor's choice, or the artist's pick
   const sel = root.querySelector('[data-bg-select]');
