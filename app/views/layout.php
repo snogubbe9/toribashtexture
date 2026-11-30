@@ -51,7 +51,7 @@ $navItems = ['browse' => ['/', 'Browse'], 'hof' => ['/hall-of-fame', 'Hall of Fa
           <a href="/favorites">Favorites</a>
           <a href="/collections">Collections</a>
           <a href="/settings">Settings</a>
-          <?php if (is_staff($u)): ?><hr><a href="/mod">Mod CP</a><?php endif ?>
+          <?php if (is_staff($u)): $pc = pending_count() + open_report_count(); ?><hr><a href="/mod">Mod CP<?php if ($pc): ?> <span class="count-badge"><?= $pc ?></span><?php endif ?></a><?php endif ?>
           <?php if ($u['role'] === 'admin'): ?><a href="/admin">Admin CP</a><?php endif ?>
           <hr>
           <form action="/logout" method="post"><input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>"><button type="submit">Sign out</button></form>

@@ -48,6 +48,12 @@ if ($path === '/upload' && $method === 'GET') {
 if ($path === '/api/upload' && $method === 'POST') {
     require __DIR__ . '/../app/pages/api-upload.php';
 }
+if ($path === '/mod' || str_starts_with($path, '/mod/')) {
+    require __DIR__ . '/../app/pages/mod.php';
+}
+if (preg_match('#^/report/([A-Za-z0-9_-]{4,32})$#', $path, $m)) {
+    require __DIR__ . '/../app/pages/report.php';
+}
 if ($path === '/login') {
     require __DIR__ . '/../app/pages/login.php';
 }
@@ -83,7 +89,7 @@ if ($path === '/api/favorite' && $method === 'POST') {
 $soon = ['/register' => 'Create account', '/forgot-password' => 'Reset password',
          '/favorites' => 'Favorites', '/my-uploads' => 'My uploads', '/collections' => 'Collections',
          '/settings' => 'Settings', '/artists' => 'Artists', '/hall-of-fame' => 'Hall of Fame',
-         '/rules' => 'Rules', '/mod' => 'Mod CP', '/admin' => 'Admin CP'];
+         '/rules' => 'Rules', '/admin' => 'Admin CP'];
 if (isset($soon[$path])) {
     page('soon', ['title' => $soon[$path]]);
 }
