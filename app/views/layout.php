@@ -22,7 +22,7 @@ $navItems = ['browse' => ['/', 'Browse'], 'hof' => ['/hall-of-fame', 'Hall of Fa
 <meta name="twitter:card" content="summary"><?php endif ?>
 <meta name="theme-color" content="#0d0e10">
 <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
-<link rel="preload" href="/assets/fonts/bc-800i.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/badaboom.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/bc-600.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="<?= $asset('/assets/css/site.css') ?>">
 <script type="module" src="<?= $asset('/assets/js/site.js') ?>"></script>
