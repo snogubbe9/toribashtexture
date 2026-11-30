@@ -18,10 +18,11 @@ $navItems = ['browse' => ['/', 'Browse'], 'hof' => ['/hall-of-fame', 'Hall of Fa
 <meta property="og:site_name" content="Toribash Texture">
 <meta property="og:title" content="<?= e($title ?? 'Toribash Texture') ?>">
 <meta property="og:description" content="<?= e($desc) ?>">
-<?php if (!empty($og['image'])): ?><meta property="og:image" content="<?= e('https://' . ($_SERVER['HTTP_HOST'] ?? '') . $og['image']) ?>">
-<meta name="twitter:card" content="summary"><?php endif ?>
+<meta property="og:image" content="<?= e('https://' . ($_SERVER['HTTP_HOST'] ?? '') . ($og['image'] ?? '/assets/img/og-default.jpg')) ?>">
+<meta name="twitter:card" content="<?= empty($og['image']) ? 'summary_large_image' : 'summary' ?>">
 <meta name="theme-color" content="#0d0e10">
-<link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/assets/img/favicon-64.png" type="image/png">
+<link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
 <link rel="preload" href="/assets/fonts/badaboom.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/bc-600.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="<?= $asset('/assets/css/site.css') ?>">
@@ -33,7 +34,7 @@ $navItems = ['browse' => ['/', 'Browse'], 'hof' => ['/hall-of-fame', 'Hall of Fa
 <a class="skip" href="#main">Skip to content</a>
 <header class="topbar">
   <div class="wrap topbar-in">
-    <a class="logo" href="/" aria-label="Toribash Texture home">Toribash Texture</a>
+    <a class="logo" href="/"><img src="/assets/img/logo-160.webp" srcset="/assets/img/logo-160.webp 1x, /assets/img/logo-320.webp 2x" width="178" height="160" alt="Toribash Texture"></a>
     <span class="tagline">Community Gallery</span>
     <div class="top-actions">
       <a class="btn btn-red" href="/upload">Upload</a>
