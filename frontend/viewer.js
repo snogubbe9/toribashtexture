@@ -1,7 +1,7 @@
 // 3D texture viewer. Built with esbuild into public/assets/js/viewer.js (npm run build).
 import {
-  Texture, PMREMGenerator, NeutralToneMapping, CanvasTexture, PlaneGeometry, MeshBasicMaterial, Mesh,
-  WebGLRenderer, Scene, PerspectiveCamera, HemisphereLight, DirectionalLight, AmbientLight,
+  Texture, MeshPhysicalMaterial, PMREMGenerator, NeutralToneMapping, CanvasTexture, PlaneGeometry, MeshBasicMaterial, Mesh,
+  WebGLRenderer, Scene, PerspectiveCamera, HemisphereLight, DirectionalLight,
   Box3, Vector3, Color, MeshStandardMaterial, SRGBColorSpace, LinearMipmapLinearFilter, LinearFilter,
 } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
@@ -28,7 +28,7 @@ async function mount(root) {
   renderer.setPixelRatio(quality());
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.toneMapping = NeutralToneMapping;   // keeps texture colours true
-  renderer.toneMappingExposure = 1.05;
+  renderer.toneMappingExposure = 1.0;
   root.prepend(renderer.domElement);
 
   const scene = new Scene();
@@ -36,11 +36,12 @@ async function mount(root) {
   // Studio lighting: soft image-based light + a key and rim light
   const pmrem = new PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  scene.environmentIntensity = 0.55;
-  scene.add(new HemisphereLight(0xffffff, 0x2a2b30, 0.6));
-  scene.add(new AmbientLight(0xffffff, 0.15));
-  const key = new DirectionalLight(0xffffff, 1.5); key.position.set(140, 280, 240); scene.add(key);
-  const rim = new DirectionalLight(0xdfe6ff, 0.7); rim.position.set(-220, 160, -220); scene.add(rim);
+  // Environment light is diffuse-only in practice (materials below keep reflections very low),
+  // and the fill lights have a dark ground colour, so blacks stay black.
+  scene.environmentIntensity = 0.45;
+  scene.add(new HemisphereLight(0xffffff, 0x050506, 0.55));
+  const key = new DirectionalLight(0xffffff, 1.7); key.position.set(140, 280, 240); scene.add(key);
+  const rim = new DirectionalLight(0xdfe6ff, 0.45); rim.position.set(-220, 160, -220); scene.add(rim);
 
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
@@ -116,8 +117,9 @@ async function mount(root) {
     const name = m.name || m.parent?.name || '';
     const tex = parts[name] ? await loadTex(name, parts[name]) : null;
     const base = (isBodyPart(name) ? bodyColor : jointColor).clone();
-    m.userData.textured = new MeshStandardMaterial({ map: tex, color: tex ? 0xffffff : base, roughness: 0.5, metalness: 0 });
-    m.userData.colors = new MeshStandardMaterial({ color: base, roughness: 0.5, metalness: 0 });
+    // Matte, low-specular skin: reflections no longer wash dark colours out to grey
+    m.userData.textured = new MeshPhysicalMaterial({ map: tex, color: tex ? 0xffffff : base, roughness: 0.78, metalness: 0, specularIntensity: 0.18, envMapIntensity: 0.6 });
+    m.userData.colors = new MeshPhysicalMaterial({ color: base, roughness: 0.78, metalness: 0, specularIntensity: 0.18, envMapIntensity: 0.6 });
     m.userData.wire = new MeshStandardMaterial({ color: 0x9aa3b5, wireframe: true });
     m.material = m.userData.textured;
   }));
