@@ -120,9 +120,7 @@ if ($tab === 'queue') {
     $filter = in_array($_GET['f'] ?? '', ['all', 'live', 'pending', 'hidden', 'unlisted'], true) ? $_GET['f'] : 'all';
     $where = ['1=1']; $args = [];
     if ($q !== '') { $where[] = '(p.id = ? OR p.title LIKE ? OR p.artist LIKE ? OR u.username LIKE ?)'; $like = '%' . $q . '%'; array_push($args, $q, $like, $like, $like); }
-    $where[] = match ($filter) {
-        'live' => 'p.approved = 1 AND COALESCE(p.hidden,0) = 0 AND COALESCE(p.unlisted,0) = 0',
-        'pending' => 'p.approved = 0', 'hidden' => 'p.hidden = 1', 'unlisted' => 'p.unlisted = 1', default => '1=1' };
+    $where[] = ['live' => 'p.approved = 1 AND COALESCE(p.hidden,0) = 0 AND COALESCE(p.unlisted,0) = 0', 'pending' => 'p.approved = 0', 'hidden' => 'p.hidden = 1', 'unlisted' => 'p.unlisted = 1'][$filter] ?? '1=1';
     $st = $pdo->prepare("SELECT p.id, p.title, p.artist, p.kind, p.views, p.approved, p.hidden, p.unlisted, p.thumbnail_path, p.created_at, u.username AS uploader
         FROM texture_packs p LEFT JOIN users u ON u.id = p.author_id WHERE " . implode(' AND ', $where) . " ORDER BY p.created_at DESC LIMIT 120");
     $st->execute($args);

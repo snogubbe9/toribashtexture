@@ -1,6 +1,7 @@
 // Texture page + embed viewer. Textures arrive encrypted (AES-CTR, 16-byte IV prefix) and are decrypted in memory.
 import { createViewer, wireControls, webglAvailable, mountPoses } from './viewer-core.js';
 import { mountPanel } from './colorgrade.js';
+import { wireShot } from './shot.js';
 import { BACKGROUNDS, DEFAULT_BG, loadBgPref, saveBgPref } from './backgrounds.js';
 
 async function mount(root) {
@@ -9,7 +10,8 @@ async function mount(root) {
   if (!webglAvailable()) { if (status) status.textContent = '3D preview needs WebGL — showing the thumbnail.'; return; }
 
   const artistBg = cfg.bg || DEFAULT_BG;
-  const v = await createViewer(root, { model: cfg.model, body: cfg.body, joint: cfg.joint, background: loadBgPref() || artistBg });
+  const bgOf = (pref) => (pref === 'none' ? '' : pref || artistBg);   // 'none' = see-through
+  const v = await createViewer(root, { model: cfg.model, body: cfg.body, joint: cfg.joint, background: bgOf(loadBgPref()) });
 
   const keyBytes = Uint8Array.from(atob(cfg.key.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
   const aesKey = await crypto.subtle.importKey('raw', keyBytes, 'AES-CTR', false, ['decrypt']);
@@ -29,15 +31,16 @@ async function mount(root) {
 
   wireControls(root, v);
   mountPanel(root);
+  wireShot(root, () => v.screenshot(), () => document.title.split(' · ')[0]);
   mountPoses(document.querySelector('[data-pose-bar]'), v);
 
   // Background picker: visitor's choice, or the artist's pick
   const sel = root.querySelector('[data-bg-select]');
   if (sel) {
     const artistName = (BACKGROUNDS.find((b) => b.id === artistBg) || BACKGROUNDS[0]).name;
-    sel.innerHTML = `<option value="">Artist's pick (${artistName})</option>` + BACKGROUNDS.map((b) => `<option value="${b.id}">${b.name}</option>`).join('');
+    sel.innerHTML = `<option value="">Artist's pick (${artistName})</option>` + BACKGROUNDS.map((b) => `<option value="${b.id}">${b.name}</option>`).join('') + '<option value="none">None</option>';
     sel.value = loadBgPref();
-    sel.addEventListener('change', () => { saveBgPref(sel.value); v.setBackground(sel.value || artistBg); });
+    sel.addEventListener('change', () => { saveBgPref(sel.value); v.setBackground(bgOf(sel.value)); });
   }
 }
 

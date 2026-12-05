@@ -2,12 +2,12 @@
 declare(strict_types=1);
 
 $f = [
-    'q'      => trim(mb_substr((string)($_GET['q'] ?? ''), 0, 80)),
-    'kind'   => isset(KINDS[$_GET['type'] ?? '']) ? $_GET['type'] : '',
-    'sort'   => isset(SORTS[$_GET['sort'] ?? '']) ? $_GET['sort'] : 'new',
-    'artist' => trim(mb_substr((string)($_GET['artist'] ?? ''), 0, 100)),
+    'q'      => get_str('q', 80),
+    'kind'   => isset(KINDS[get_str('type')]) ? get_str('type') : '',
+    'sort'   => isset(SORTS[get_str('sort')]) ? get_str('sort') : 'new',
+    'artist' => get_str('artist', 100),
 ];
-$pageNo = max(1, (int)($_GET['page'] ?? 1));
+$pageNo = page_no();
 [$packs, $total] = list_packs($f, $pageNo);
 $hasMore = $pageNo * PER_PAGE < $total;
 

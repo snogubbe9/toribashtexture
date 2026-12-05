@@ -15,6 +15,7 @@ import { Background } from './backgrounds.js';
 import { isBodyPart } from './parts.js';
 import { buildRig, POSES, loadPosePref, savePosePref, JOINT_NAMES, jointForMesh, toReal, fromReal, loadCustomPoses, saveCustomPoses, encodePose, decodePose } from './poses.js';
 import { label } from './parts.js';
+import { grabCanvas } from './shot.js';
 
 export const webglAvailable = () => {
   try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; }
@@ -81,7 +82,7 @@ export async function createViewer(root, opts = {}) {
   controls.autoRotateSpeed = 1.6;
   controls.enablePan = false;
 
-  const gltf = await loadModel(opts.model || '/models/tori.glb');
+  const gltf = await loadModel(opts.model || (document.documentElement.dataset.base || '') + '/models/tori.glb');
   const model = gltf.scene.clone(true);
   scene.add(model);
   const box = new Box3().setFromObject(model);
@@ -215,6 +216,30 @@ export async function createViewer(root, opts = {}) {
     setMode(m) { mode = m; paint(); },
     frame,
     reset() { camera.position.copy(home); controls.target.copy(target); controls.update(); },
+    /**
+     * Picture of the set alone as a canvas: current angle and pose, always transparent
+     * (no background, no floor shadow) and trimmed to the model.
+     */
+    screenshot() {
+      const w = root.clientWidth, h = root.clientHeight, hadShadow = shadow.visible, hadLit = lit;
+      const max = Math.min(3200, renderer.capabilities.maxTextureSize);
+      renderer.setPixelRatio(Math.min(Math.max(2, 2400 / Math.max(w, h)), max / Math.max(w, h)));
+      renderer.setSize(w, h, false);
+      shadow.visible = false;
+      if (hadLit) highlight(null);                       // no pose-editor highlight in the picture
+      try {
+        controls.update();
+        renderer.setClearColor(0x000000, 0);
+        renderer.clear();
+        renderer.render(scene, camera);
+        return grabCanvas(renderer.domElement, true);
+      } finally {
+        shadow.visible = hadShadow;
+        if (hadLit) highlight(hadLit);
+        resize();
+        renderer.clear(); if (bgOn) bg.render(renderer, clock.getElapsedTime()); renderer.render(scene, camera);
+      }
+    },
     /** Transparent 1024x1024 PNG like the existing thumbnails: head close-up if there's a head texture, else full body. */
     async thumbnail(px = 1024) {
       const r = new WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });

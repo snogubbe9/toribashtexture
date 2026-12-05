@@ -13,7 +13,9 @@ const TEX_TOKEN_TTL = 900; // 15 minutes
 
 function app_secret(): string {
     static $s = null;
-    return $s ??= trim((string)@file_get_contents(TBT_ETC . '/app.key')) ?: throw new RuntimeException('missing app.key');
+    $s = $s ?? trim((string)@file_get_contents(TBT_ETC . '/app.key'));
+    if ($s === '') { $s = null; throw new RuntimeException('missing app.key'); }
+    return $s;
 }
 
 function b64url(string $raw): string { return rtrim(strtr(base64_encode($raw), '+/', '-_'), '='); }
@@ -45,8 +47,8 @@ function viewer_config(array $p): array {
         $parts[clean_id($part)] = in_array($ext, ['png', 'jpg', 'jpeg', 'webp', 'tga'], true) ? $ext : 'png';
     }
     return [
-        'model' => '/models/tori.glb',
-        'base'  => '/tex/' . $p['id'] . '/',
+        'model' => base_url('/models/tori.glb'),
+        'base'  => base_url('/tex/' . $p['id'] . '/'),
         'parts' => $parts,
         'body'  => $p['body_color'] ?: '#ffffff',
         'joint' => $p['joint_color'] ?: '#ffffff',
@@ -54,8 +56,32 @@ function viewer_config(array $p): array {
     ] + tex_grant($p['id']);
 }
 
+/**
+ * Thumbnails, avatars, profile backgrounds and the 3D model, read from the public storage folder.
+ * Lets the site work without any links or Aliases to that folder. Returns false for any other address.
+ */
+function serve_public_file(string $path): bool {
+    if (!preg_match('#^/(uploads/(avatars|backgrounds)/[A-Za-z0-9_.-]+\.(png|webp|jpe?g)|uploads/[A-Za-z0-9_-]+/thumb\.png|models/[a-z]+\.glb)$#', $path)) return false;
+    while (ob_get_level()) ob_end_clean();
+    $f = storage_path('public', $path);
+    if (!is_file($f)) { http_response_code(404); header('Cache-Control: no-store'); exit; }
+    $mtime = (int)filemtime($f);
+    $size = (int)filesize($f);
+    $etag = '"' . dechex($mtime) . '-' . dechex($size) . '"';
+    $type = ['png' => 'image/png', 'webp' => 'image/webp', 'jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg', 'glb' => 'model/gltf-binary'][strtolower(pathinfo($f, PATHINFO_EXTENSION))];
+    header('Content-Type: ' . $type);
+    header('X-Content-Type-Options: nosniff');
+    header('Cache-Control: public, max-age=3600');
+    header('ETag: ' . $etag);
+    header('Last-Modified: ' . gmdate('D, d M Y H:i:s', $mtime) . ' GMT');
+    if (trim((string)($_SERVER['HTTP_IF_NONE_MATCH'] ?? '')) === $etag) { http_response_code(304); exit; }
+    header('Content-Length: ' . $size);
+    if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'HEAD') readfile($f);
+    exit;
+}
+
 /** GET /tex/<pack>/<part>?t=<token> */
-function serve_texture(string $packId, string $part): never {
+function serve_texture(string $packId, string $part) /* never returns */ {
     $deny = function (int $code) { http_response_code($code); header('Cache-Control: no-store'); exit; };
 
     // Only the viewer's fetch() may call this — not a typed-in URL, <img> tag or other site.
@@ -70,9 +96,9 @@ function serve_texture(string $packId, string $part): never {
     $p = find_pack($packId) ?? $deny(404);
     $rel = $p['textures'][$part] ?? null;
     if (!$rel) $deny(404);
-    $root = realpath('/var/www/tbt/storage/uploads');
-    $file = realpath('/var/www/tbt/storage/' . ltrim((string)$rel, '/'));
-    if (!$file || !str_starts_with($file, $root . '/') || !is_file($file)) $deny(404);
+    $root = realpath(storage_path('private', 'uploads'));
+    $file = realpath(storage_path('private', (string)$rel));
+    if (!$file || !$root || !str_starts_with($file, $root . DIRECTORY_SEPARATOR) || !is_file($file)) $deny(404);
 
     $iv = random_bytes(16);
     $data = openssl_encrypt((string)file_get_contents($file), 'aes-256-ctr', tex_key($token), OPENSSL_RAW_DATA, $iv);

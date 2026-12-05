@@ -2,7 +2,8 @@
 declare(strict_types=1);
 
 // /report/<id> — report a texture (guests allowed, rate limited)
-$p = find_pack($m[1]) ?? not_found();
+$p = find_pack($m[1]);
+if (!$p) not_found();
 $u = current_user();
 $sent = false; $error = null;
 $form = ['reason' => '', 'details' => '', 'original_url' => ''];

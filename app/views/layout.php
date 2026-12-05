@@ -4,11 +4,12 @@ $nav ??= '';
 $theme = ($_COOKIE['theme'] ?? '') === 'light' ? 'light' : 'dark';
 $fullTitle = isset($title) && $title ? $title . ' · Toribash Texture' : 'Toribash Texture — community texture gallery';
 $desc = $og['description'] ?? 'Browse and preview community-made Toribash textures in 3D.';
-$canon = 'https://' . ($_SERVER['HTTP_HOST'] ?? 'toribashtexture.com') . strtok($_SERVER['REQUEST_URI'] ?? '/', '?');
+$canon = site_link((string)strtok($_SERVER['REQUEST_URI'] ?? '/', '?'));
 $asset = fn($p) => $p . '?v=' . (@filemtime(TBT_ROOT . '/public' . $p) ?: 1);
-$navItems = ['browse' => ['/', 'Browse'], 'hof' => ['/hall-of-fame', 'Hall of Fame'], 'artists' => ['/artists', 'Artists'], 'collections' => ['/collections', 'Collections']];
+$full ??= false;
+$navItems = ['browse' => ['/', 'Browse'], 'hof' => ['/hall-of-fame', 'Hall of Fame'], 'artists' => ['/artists', 'Artists'], 'collections' => ['/collections', 'Collections'], 'paint' => ['/paint', 'Paint']];
 ?><!doctype html>
-<html lang="en" data-theme="<?= $theme ?>">
+<html lang="en" data-theme="<?= $theme ?>" data-base="<?= e(TBT_BASE) ?>" data-pages="<?= e(TBT_BASE === '' ? '' : TBT_BASE . page_prefix('/')) ?>">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -18,7 +19,7 @@ $navItems = ['browse' => ['/', 'Browse'], 'hof' => ['/hall-of-fame', 'Hall of Fa
 <meta property="og:site_name" content="Toribash Texture">
 <meta property="og:title" content="<?= e($title ?? 'Toribash Texture') ?>">
 <meta property="og:description" content="<?= e($desc) ?>">
-<meta property="og:image" content="<?= e('https://' . ($_SERVER['HTTP_HOST'] ?? '') . ($og['image'] ?? '/assets/img/og-default.jpg')) ?>">
+<meta property="og:image" content="<?= e(site_link($og['image'] ?? '/assets/img/og-default.jpg')) ?>">
 <meta name="twitter:card" content="<?= empty($og['image']) ? 'summary_large_image' : 'summary' ?>">
 <meta name="theme-color" content="#0d0e10">
 <link rel="icon" href="/assets/img/favicon-64.png" type="image/png">
@@ -26,12 +27,14 @@ $navItems = ['browse' => ['/', 'Browse'], 'hof' => ['/hall-of-fame', 'Hall of Fa
 <link rel="preload" href="/assets/fonts/badaboom.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/bc-600.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="<?= $asset('/assets/css/site.css') ?>">
+<?php if ($full): ?><link rel="stylesheet" href="<?= $asset('/assets/css/paint.css') ?>"><?php endif ?>
 <script type="module" src="<?= $asset('/assets/js/site.js') ?>"></script>
 <script type="module" src="<?= $asset('/assets/js/gallery.js') ?>"></script>
 <?php if (!empty($viewer)): ?><script type="module" src="<?= $asset('/assets/js/viewer.js') ?>"></script><?php endif ?>
+<?php if (!empty($painter)): ?><script type="module" src="<?= $asset('/assets/js/paint.js') ?>"></script><?php endif ?>
 <?php if (!empty($uploader)): ?><script type="module" src="<?= $asset('/assets/js/upload.js') ?>"></script><?php endif ?>
 </head>
-<body data-csrf="<?= e(csrf_token()) ?>">
+<body<?= $full ? ' class="full"' : '' ?> data-csrf="<?= e(csrf_token()) ?>">
 <a class="skip" href="#main">Skip to content</a>
 <header class="topbar">
   <div class="wrap topbar-in">
@@ -47,6 +50,7 @@ $navItems = ['browse' => ['/', 'Browse'], 'hof' => ['/hall-of-fame', 'Hall of Fa
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
         </summary>
         <div class="menu">
+          <a href="<?= e(user_url($u['username'])) ?>">My profile</a>
           <a href="/my-uploads">My uploads</a>
           <a href="/favorites">Favorites</a>
           <a href="/collections">Collections</a>
@@ -78,14 +82,16 @@ $navItems = ['browse' => ['/', 'Browse'], 'hof' => ['/hall-of-fame', 'Hall of Fa
   </div>
 </nav>
 
+<?php if (setting('announcement') !== ''): ?><p class="announce"><span class="wrap"><?= e(setting('announcement')) ?></span></p><?php endif ?>
 <main id="main" class="wrap main">
+<?php if ($fl = flash()): ?><p class="notice <?= $fl['kind'] === 'err' ? '' : 'notice-ok' ?>" role="status"><?= e($fl['msg']) ?></p><?php endif ?>
 <?= $content ?>
 </main>
 
 <footer class="footer">
   <div class="wrap footer-in">
     <span><span class="footer-brand">Toribash Texture</span> Community texture gallery</span>
-    <span class="footer-links"><a href="/rules">Rules</a><a href="https://forum.toribash.com" rel="noopener">Forums</a></span>
+    <span class="footer-links"><a href="/rules">Rules</a><a href="/privacy">Privacy</a><a href="https://forum.toribash.com" rel="noopener">Forums</a></span>
   </div>
 </footer>
 </body>

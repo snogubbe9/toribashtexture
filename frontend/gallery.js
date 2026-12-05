@@ -37,7 +37,7 @@ async function setup() {
     const key = new DirectionalLight(0xffffff, 1.7); key.position.set(140, 280, 240); scene.add(key);
     const rim = new DirectionalLight(0xdfe6ff, 0.45); rim.position.set(-220, 160, -220); scene.add(rim);
 
-    const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('/models/tori.glb');
+    const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync((document.documentElement.dataset.base || '') + '/models/tori.glb');
     const headSrc = gltf.scene.getObjectByName('Head');
     const neckSrc = gltf.scene.getObjectByName('Neck');
     headSrc.updateWorldMatrix(true, false);

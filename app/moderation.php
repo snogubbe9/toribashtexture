@@ -26,7 +26,7 @@ function require_staff(): array {
 /** Post to a Discord webhook from config (discord.<key>); silently skipped when not configured. */
 function discord_post(string $key, string $content, array $embed = []): void {
     $hook = config('discord.' . $key);
-    if (!$hook) return;
+    if (!$hook || !function_exists('curl_init')) return;
     $payload = ['content' => $content];
     $embed = array_filter($embed, fn($v) => $v !== null);
     if ($embed) $payload['embeds'] = [$embed + ['color' => 0xd71e28]];
@@ -36,7 +36,7 @@ function discord_post(string $key, string $content, array $embed = []): void {
     curl_close($ch);
 }
 
-function site_link(string $path): string { return rtrim((string)config('site_url', 'https://toribashtexture.com'), '/') . $path; }
+function site_link(string $path): string { return rtrim((string)config('site_url', 'https://toribashtexture.com'), '/') . page_prefix($path) . $path; }
 
 function pending_count(): int {
     return (int)db()->query("SELECT COUNT(*) FROM texture_packs WHERE approved = 0 AND COALESCE(hidden,0) = 0")->fetchColumn();
@@ -49,8 +49,9 @@ function open_report_count(): int {
 function delete_pack(string $id): void {
     $id = clean_id($id);
     if ($id === '') return;
-    $dir = '/var/www/tbt/storage/uploads/' . $id;
-    if (is_dir($dir) && realpath($dir) === $dir) {
+    foreach (['private', 'public'] as $kind) {
+        $dir = storage_path($kind, 'uploads/' . $id);
+        if (!is_dir($dir) || is_link($dir)) continue;
         foreach (glob($dir . '/*') ?: [] as $f) @unlink($f);
         @rmdir($dir);
     }

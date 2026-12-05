@@ -1,6 +1,8 @@
 // Upload page: auto-detects parts from file names, live 3D preview, colours, background, thumbnail, upload with progress.
 import { createViewer, wireControls, webglAvailable, mountPoses } from './viewer-core.js';
+import { idb } from './paint/io.js';
 import { mountPanel } from './colorgrade.js';
+import { wireShot } from './shot.js';
 import { BACKGROUNDS, DEFAULT_BG } from './backgrounds.js';
 import { BODY, JOINTS, ALL, label, detectPart, isBodyPart } from './parts.js';
 
@@ -50,6 +52,7 @@ async function init() {
       viewer = await createViewer(vroot, { body: '#ffffff', joint: '#ffffff', background: bg });
       wireControls(vroot, viewer);
       mountPanel(vroot);
+      wireShot(vroot, () => viewer.screenshot(), () => form.elements.title.value || 'tori');
       poseBar = mountPoses(root.querySelector('[data-pose-bar]'), viewer);
     } catch (e) { console.error(e); vroot.querySelector('[data-status]').textContent = 'Could not start the 3D preview.'; }
   } else {
@@ -207,7 +210,7 @@ async function init() {
       progress.hidden = false;
       const res = await new Promise((resolve, reject) => {
         const xhr = new XMLHttpRequest();
-        xhr.open('POST', '/api/upload');
+        xhr.open('POST', (document.documentElement.dataset.pages || '') + '/api/upload');
         xhr.setRequestHeader('X-CSRF', csrf);
         xhr.responseType = 'json';
         xhr.upload.onprogress = (ev) => { if (ev.lengthComputable) progress.firstElementChild.style.width = Math.round((ev.loaded / ev.total) * 100) + '%'; };
@@ -229,6 +232,20 @@ async function init() {
 
   function showError(msg) { errBox.textContent = msg; errBox.hidden = false; }
   render();
+
+  // Textures handed over by Paint Studio
+  if (new URLSearchParams(location.search).get('from') === 'paint') {
+    try {
+      const pack = await idb.get('handoff', 'pack');
+      if (pack?.files?.length) {
+        for (const [name, c] of [['body_color', pack.colors?.body], ['joint_color', pack.colors?.joint]]) {
+          if (/^#[0-9a-f]{6}$/i.test(c || '')) { form.elements[name].value = c; form.querySelector(`[data-hex="${name}"]`).value = c; }
+        }
+        applyColours();
+        await addFiles(pack.files.map((f) => new File([f.data], f.name, { type: 'image/png' })));
+      }
+    } catch (e) { console.error(e); showError('Your painted textures could not be loaded. Export them from Paint Studio and drop them here.'); }
+  }
 }
 
 async function readEntries(entries) {

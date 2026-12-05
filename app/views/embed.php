@@ -2,7 +2,7 @@
 $asset = fn($x) => $x . '?v=' . (@filemtime(TBT_ROOT . '/public' . $x) ?: 1);
 $data = viewer_config($p);
 ?><!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="dark" data-base="<?= e(TBT_BASE) ?>" data-pages="<?= e(TBT_BASE === '' ? '' : TBT_BASE . page_prefix('/')) ?>">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">

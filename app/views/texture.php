@@ -42,6 +42,8 @@ $u = current_user();
           <button type="button" class="icon-btn" data-act="adjust" aria-label="Preview settings" aria-expanded="false" aria-controls="colour-panel"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></button>
           <button type="button" class="icon-btn" data-act="spin" aria-label="Toggle auto-rotate" aria-pressed="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg></button>
           <button type="button" class="icon-btn" data-act="reset" aria-label="Reset camera"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
+          <button type="button" class="icon-btn" data-act="shot" aria-label="Save screenshot" title="Save a transparent picture of the model"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 8h4l2-3h4l2 3h4v11H4z"/><circle cx="12" cy="13" r="3.500"/></svg></button>
+          <button type="button" class="icon-btn" data-act="shot-copy" aria-label="Copy screenshot" title="Copy a transparent picture of the model"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="8" y="8" width="12" height="12"/><path d="M16 8V4H4v12h4"/></svg></button>
           <button type="button" class="icon-btn" data-act="full" aria-label="Fullscreen"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
         </span>
       </div>
@@ -61,7 +63,7 @@ $u = current_user();
     <div>
       <a class="pill" href="/?type=<?= e($p['kind']) ?>"><?= e(kind_label($p['kind'])) ?></a>
       <h1 class="display tex-title"><?= e($p['title']) ?></h1>
-      <a class="artist" href="/?artist=<?= e(rawurlencode((string)$p['artist'])) ?>">
+      <a class="artist" href="<?= e(artist_url((string)$p['artist'])) ?>">
         <?php if (!empty($p['avatar_url'])): ?><img class="avatar" src="<?= e($p['avatar_url']) ?>" alt=""><?php else: ?><span class="avatar avatar-letter"><?= e(mb_strtoupper(mb_substr((string)$p['artist'], 0, 1))) ?></span><?php endif ?>
         <span><strong><?= e($p['artist']) ?></strong> <span class="muted">· <?= num($artistN) ?> <?= $artistN === 1 ? 'texture' : 'textures' ?></span></span>
       </a>
@@ -87,6 +89,17 @@ $u = current_user();
       <?php endif ?>
     </div>
 
+    <?php if ($u): ?>
+    <details class="panel col-add"><summary>Add to a collection</summary>
+      <?php foreach ($myCollections as $c): ?>
+      <form method="post" action="/collection-item"><input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>"><input type="hidden" name="pack" value="<?= e($p['id']) ?>"><input type="hidden" name="collection" value="<?= (int)$c['id'] ?>">
+        <span><?= e($c['title']) ?></span><button class="btn btn-line btn-sm" name="do" value="<?= $c['has'] ? 'remove' : 'add' ?>"><?= $c['has'] ? 'Remove' : 'Add' ?></button></form>
+      <?php endforeach ?>
+      <form method="post" action="/collections"><input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>"><input type="hidden" name="pack" value="<?= e($p['id']) ?>"><input type="hidden" name="is_public" value="1"><input name="title" maxlength="120" placeholder="New collection" aria-label="New collection title" required><button class="btn btn-line btn-sm">Create</button></form>
+    </details>
+    <?php if ((int)$u['id'] === (int)$p['author_id']): ?><a class="btn btn-line btn-sm" href="/my-uploads/<?= e($p['id']) ?>">Edit this texture</a><?php endif ?>
+    <?php endif ?>
+
     <p class="safe-note">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
       <span><strong>Preview only.</strong> The original files stay with the artist — they can’t be downloaded from this site.</span>
@@ -101,7 +114,7 @@ $u = current_user();
     </div>
 
     <div class="side-links">
-      <button type="button" class="linkish" data-copy="<?= e('https://' . ($_SERVER['HTTP_HOST'] ?? 'toribashtexture.com') . '/texture/' . $p['id']) ?>">
+      <button type="button" class="linkish" data-copy="<?= e(site_link('/texture/' . $p['id'])) ?>">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>
         <span>Copy link</span>
       </button>

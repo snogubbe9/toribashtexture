@@ -1,0 +1,25 @@
+# For running in a subfolder on mod_php (dev.toribash.com/~snowman/www/texture). Goes in public/.htaccess.
+# public/uploads and public/models are links to the PUBLIC storage folder.
+# Change RewriteBase, TBT_ETC, and site_url in config.php.
+SetEnv TBT_ETC /home/snowman/texture-etc
+Options -Indexes +FollowSymLinks
+DirectoryIndex index.php
+AddType model/gltf-binary .glb
+AddType font/woff2 .woff2
+
+RewriteEngine On
+RewriteBase /~snowman/www/texture/
+RewriteRule (^|/)\. - [F]
+# Files that may be served as they are; everything else goes to index.php
+RewriteRule ^assets/[A-Za-z0-9_./-]+\.(css|js|woff2|png|webp|jpe?g|svg|ico|gif|mp4|webm)$ - [END]
+RewriteRule ^uploads/(avatars|backgrounds)/[A-Za-z0-9_.-]+\.(png|webp|jpe?g)$ - [END]
+RewriteRule ^uploads/[A-Za-z0-9_-]+/thumb\.png$ - [END]
+RewriteRule ^models/[a-z]+\.glb$ - [END]
+RewriteRule ^ index.php [END]
+
+<IfModule php7_module>
+  php_value post_max_size 420M
+  php_value upload_max_filesize 24M
+  php_value max_file_uploads 60
+  php_value max_execution_time 120
+</IfModule>

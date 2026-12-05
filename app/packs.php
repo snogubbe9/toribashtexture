@@ -17,6 +17,7 @@ const SORTS = [
 ];
 
 const PER_PAGE = 30;
+const PACK_BACKGROUNDS = ['studio', 'dojo', 'aurora', 'nebula', 'synthwave', 'embers', 'void', 'light'];
 
 /** Toribash body parts + joints = mesh names in tori.glb */
 const BODY_PARTS = ['Head', 'BP_Breast', 'BP_Chest', 'BP_Stomach', 'BP_Groin', 'BP_R_Pec', 'BP_L_Pec', 'BP_R_Biceps', 'BP_L_Biceps',
@@ -71,6 +72,18 @@ function ensure_schema(): void {
     if (!$pdo->query("SHOW COLUMNS FROM texture_packs LIKE 'bg'")->fetch()) {
         $pdo->exec("ALTER TABLE texture_packs ADD COLUMN bg VARCHAR(20) NULL AFTER joint_color");
     }
+    $pdo->exec('CREATE TABLE IF NOT EXISTS rate_hits (
+        bucket CHAR(64) NOT NULL, at INT UNSIGNED NOT NULL, KEY idx_bucket (bucket, at), KEY idx_at (at)
+    ) ENGINE=InnoDB DEFAULT CHARSET=ascii');
+    foreach (['pending_email' => 'VARCHAR(191) NULL', 'pending_email_hash' => 'CHAR(64) NULL', 'pending_email_expires' => 'DATETIME NULL'] as $col => $type) {
+        if (!$pdo->query("SHOW COLUMNS FROM users LIKE '$col'")->fetch()) $pdo->exec("ALTER TABLE users ADD COLUMN $col $type");
+    }
+    // Toribash logins: forum user ID; accounts made that way have no email or password
+    if (!$pdo->query("SHOW COLUMNS FROM users LIKE 'toribash_id'")->fetch()) {
+        $pdo->exec('ALTER TABLE users ADD COLUMN toribash_id INT UNSIGNED NULL, ADD UNIQUE KEY uq_toribash_id (toribash_id)');
+    }
+    $email = $pdo->query("SHOW COLUMNS FROM users LIKE 'email'")->fetch();
+    if ($email && $email['Null'] === 'NO') $pdo->exec('ALTER TABLE users MODIFY email ' . $email['Type'] . ' NULL');
     // v2 of the type rules (aliases understood): recompute once
     $ver = (int)($pdo->query("SELECT v FROM site_settings WHERE k = 'kind_version'")->fetchColumn() ?: 0);
     if ($ver < 2) {
@@ -101,11 +114,7 @@ function list_packs(array $f, int $page = 1, int $per = PER_PAGE): array {
         array_push($args, $like, $like, $like);
     }
     $w = implode(' AND ', $where);
-    $order = match ($f['sort'] ?? 'new') {
-        'views' => 'p.views DESC, p.created_at DESC',
-        'favorites' => 'favs DESC, p.views DESC',
-        default => 'p.created_at DESC',
-    };
+    $order = ['views' => 'p.views DESC, p.created_at DESC', 'favorites' => 'favs DESC, p.views DESC'][$f['sort'] ?? 'new'] ?? 'p.created_at DESC';
     $offset = max(0, ($page - 1) * $per);
     $st = db()->prepare("SELECT COUNT(*) FROM texture_packs p WHERE $w");
     $st->execute($args);

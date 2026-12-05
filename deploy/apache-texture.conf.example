@@ -1,0 +1,79 @@
+# Apache 2.4 site for texture.toribash.com
+# Copy to /etc/apache2/sites-available/texture.toribash.com.conf and change the paths marked <...>.
+# Needs: a2enmod rewrite ssl headers alias env   (and proxy_fcgi setenvif for PHP-FPM)
+
+<VirtualHost *:80>
+  ServerName texture.toribash.com
+  Redirect permanent / https://texture.toribash.com/
+</VirtualHost>
+
+<VirtualHost *:443>
+  ServerName texture.toribash.com
+  DocumentRoot <APP>/public
+
+  SSLEngine on
+  SSLCertificateFile    <CERT>
+  SSLCertificateKeyFile <KEY>
+
+  # Settings folder: config.php, db.env, app.key (outside the web root, readable by PHP only)
+  SetEnv TBT_ETC /etc/tbt
+
+  # Only the PUBLIC storage folder is mapped. The private one must not be under any DocumentRoot or Alias, on any site.
+  Alias /uploads <STORAGE>/public/uploads
+  Alias /models  <STORAGE>/public/models
+  <Directory <STORAGE>/public>
+    Options -Indexes -ExecCGI -FollowSymLinks
+    AllowOverride None
+    Require all denied
+    <FilesMatch "\.(png|webp|jpe?g|glb)$">
+      Require all granted
+    </FilesMatch>
+    <FilesMatch "\.ph">
+      Require all denied
+    </FilesMatch>
+    AddType model/gltf-binary .glb
+    Header set X-Content-Type-Options nosniff
+    Header set Cache-Control "public, max-age=2592000"
+  </Directory>
+  # In a pack's folder only its thumbnail may ever be served
+  <LocationMatch "^/uploads/(?!avatars/|backgrounds/)(?!.*/thumb\.png$)">
+    Require all denied
+  </LocationMatch>
+
+  <Directory <APP>/public>
+    Options -Indexes
+    AllowOverride None
+    Require all granted
+    RewriteEngine On
+    RewriteRule (^|/)\. - [F]
+    RewriteCond %{REQUEST_FILENAME} -f
+    RewriteCond %{REQUEST_URI} !\.php$
+    RewriteRule ^ - [L]
+    RewriteRule ^ index.php [L]
+  </Directory>
+
+  # mod_php (or set the same limits in the PHP-FPM pool):
+  <IfModule php7_module>
+    php_value post_max_size 420M
+    php_value upload_max_filesize 24M
+    php_value max_file_uploads 60
+    php_value max_execution_time 120
+  </IfModule>
+  # PHP-FPM instead of mod_php:
+  # <FilesMatch "\.php$">
+  #   SetHandler "proxy:unix:<SOCKET>|fcgi://localhost"
+  # </FilesMatch>
+  LimitRequestBody 440401920
+
+  Header always set X-Content-Type-Options nosniff
+  Header always set Referrer-Policy strict-origin-when-cross-origin
+  <LocationMatch "^/assets/">
+    Header set Cache-Control "public, max-age=2592000"
+  </LocationMatch>
+  <IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE text/html text/css application/javascript text/javascript application/json image/svg+xml model/gltf-binary
+  </IfModule>
+
+  ErrorLog  ${APACHE_LOG_DIR}/texture-error.log
+  CustomLog ${APACHE_LOG_DIR}/texture-access.log combined
+</VirtualHost>

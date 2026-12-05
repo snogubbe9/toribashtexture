@@ -1,0 +1,33 @@
+# texture.toribash.com, with this folder (public/) as the DocumentRoot.
+# Needs AllowOverride All (or FileInfo Options Indexes) for this folder; otherwise put the same lines in the vhost.
+
+# The settings folder: config.php, db.env, app.key, toribash.key. Outside the web root, readable by PHP only.
+SetEnv TBT_ETC /etc/texture
+
+Options -Indexes +FollowSymLinks
+DirectoryIndex index.php
+AddType model/gltf-binary .glb
+AddType font/woff2 .woff2
+
+RewriteEngine On
+RewriteRule (^|/)\. - [F]
+# Real files (CSS, JS, images, fonts) as they are; everything else goes to index.php,
+# which also serves thumbnails, avatars and the 3D model from the storage folder in config.php.
+RewriteCond %{REQUEST_FILENAME} -f
+RewriteCond %{REQUEST_URI} !\.php$
+RewriteRule ^ - [END]
+RewriteRule ^ index.php [END]
+
+# Upload limits for this site only (a whole pack goes up in one request)
+<IfModule php7_module>
+  php_value post_max_size 100M
+  php_value upload_max_filesize 24M
+  php_value max_file_uploads 60
+  php_value max_execution_time 120
+</IfModule>
+<IfModule php_module>
+  php_value post_max_size 100M
+  php_value upload_max_filesize 24M
+  php_value max_file_uploads 60
+  php_value max_execution_time 120
+</IfModule>

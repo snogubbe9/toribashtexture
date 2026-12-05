@@ -4,8 +4,10 @@ declare(strict_types=1);
 // POST /api/upload — multipart: title, artist, tags, body_color, joint_color, bg, parts[], files[], thumbnail
 $fail = fn(string $msg, int $code = 400) => json_out(['ok' => false, 'error' => $msg], $code);
 
-$u = current_user() ?? $fail('Please sign in again.', 401);
+$u = current_user();
+if (!$u) $fail('Please sign in again.', 401);
 check_csrf();
+if (setting('uploads_open') !== '1' && !is_staff($u)) $fail('Uploads are closed right now. Please try again later.', 403);
 
 // Too-large requests arrive with empty $_POST/$_FILES
 if (empty($_POST) && empty($_FILES) && (int)($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
@@ -27,7 +29,7 @@ if ($artist === '' || mb_strlen($artist) > 100) $fail('Please fill in the artist
 $hex = fn($v) => preg_match('/^#[0-9a-f]{6}$/i', (string)$v) ? strtolower((string)$v) : '#ffffff';
 $body  = $hex($_POST['body_color'] ?? '');
 $joint = $hex($_POST['joint_color'] ?? '');
-$bg = in_array($_POST['bg'] ?? '', ['studio', 'dojo', 'aurora', 'nebula', 'synthwave', 'embers', 'void', 'light'], true) ? $_POST['bg'] : 'studio';
+$bg = in_array($_POST['bg'] ?? '', PACK_BACKGROUNDS, true) ? $_POST['bg'] : 'studio';
 $tags = [];
 foreach (explode(',', (string)($_POST['tags'] ?? '')) as $t) {
     $t = mb_strtolower(trim(preg_replace('/[^\p{L}\p{N} _-]+/u', '', $t)));
@@ -79,31 +81,27 @@ function tga_ok(string $path): bool {
 }
 
 // Thumbnail rendered in the browser: re-encode server-side (validates it and strips metadata)
-$thumbImg = null;
+$thumb = null;
 if (($_FILES['thumbnail']['error'] ?? 1) === UPLOAD_ERR_OK && is_uploaded_file($_FILES['thumbnail']['tmp_name'])
     && ($_FILES['thumbnail']['size'] ?? 0) < 8 * 1024 * 1024 && $finfo->file($_FILES['thumbnail']['tmp_name']) === 'image/png') {
-    $thumbImg = @imagecreatefrompng($_FILES['thumbnail']['tmp_name']) ?: null;
-    if ($thumbImg && (imagesx($thumbImg) > 2048 || imagesy($thumbImg) > 2048)) { imagedestroy($thumbImg); $thumbImg = null; }
+    $thumb = clean_png($_FILES['thumbnail']['tmp_name'], 2048);
 }
 
 // ---------------------------------------------------------------- store
-$storage = '/var/www/tbt/storage/uploads';
-do { $id = random_id(12); } while (is_dir("$storage/$id"));
-if (!mkdir("$storage/$id", 0755)) $fail('Could not save the upload. Please try again.', 500);
+$storage = storage_path('private', 'uploads');
+$pub = storage_path('public', 'uploads');
+do { $id = random_id(12); } while (is_dir("$storage/$id") || is_dir("$pub/$id") || $id[0] === '-');
+if (!@mkdir("$storage/$id", 0755) || ($pub !== $storage && !@mkdir("$pub/$id", 0755))) $fail('Could not save the upload. Please try again.', 500);
 
 $textures = [];
 foreach ($accepted as $part => $a) {
     $dest = "$storage/$id/$part.{$a['ext']}";
-    if (!move_uploaded_file($a['tmp'], $dest)) { array_map('unlink', glob("$storage/$id/*") ?: []); rmdir("$storage/$id"); $fail('Could not save the upload. Please try again.', 500); }
+    if (!move_uploaded_file($a['tmp'], $dest)) { array_map('unlink', glob("$storage/$id/*") ?: []); @rmdir("$storage/$id"); if ($pub !== $storage) @rmdir("$pub/$id"); $fail('Could not save the upload. Please try again.', 500); }
     chmod($dest, 0644);
     $textures[$part] = "/uploads/$id/$part.{$a['ext']}";
 }
 $thumbPath = null;
-if ($thumbImg) {
-    imagesavealpha($thumbImg, true);
-    if (imagepng($thumbImg, "$storage/$id/thumb.png", 6)) { chmod("$storage/$id/thumb.png", 0644); $thumbPath = "/uploads/$id/thumb.png"; }
-    imagedestroy($thumbImg);
-}
+if ($thumb !== null && @file_put_contents("$pub/$id/thumb.png", $thumb) === strlen($thumb)) { chmod("$pub/$id/thumb.png", 0644); $thumbPath = "/uploads/$id/thumb.png"; }
 
 $autoApprove = in_array($u['role'], ['artist', 'mod', 'admin'], true) || !config('require_approval', true);
 db()->prepare('INSERT INTO texture_packs (id, title, artist, kind, author_id, approved, views, body_color, joint_color, bg, thumbnail_path, textures_json, unlisted, tags_json, hidden)
@@ -117,19 +115,18 @@ $url = '/texture/' . $id;
 ignore_user_abort(true);
 http_response_code(200);
 header('Content-Type: application/json; charset=utf-8');
-echo json_encode(['ok' => true, 'id' => $id, 'url' => $url, 'approved' => $autoApprove]);
+echo json_encode(['ok' => true, 'id' => $id, 'url' => base_url($url), 'approved' => $autoApprove]);
 if (function_exists('fastcgi_finish_request')) fastcgi_finish_request();
 
 $hook = config($autoApprove ? 'discord.submissions' : 'discord.mod_queue');
-if ($hook) {
-    $site = rtrim((string)config('site_url', 'https://toribashtexture.com'), '/');
-    $embed = ['title' => $title, 'url' => $site . $url, 'color' => 0xd71e28, 'fields' => [
+if ($hook && function_exists('curl_init')) {
+    $embed = ['title' => $title, 'url' => site_link($url), 'color' => 0xd71e28, 'fields' => [
         ['name' => 'Artist', 'value' => $artist, 'inline' => true],
         ['name' => 'Uploaded by', 'value' => $u['username'], 'inline' => true],
         ['name' => 'Parts', 'value' => (string)count($textures), 'inline' => true],
     ]];
-    if ($thumbPath) $embed['thumbnail'] = ['url' => $site . $thumbPath];
-    $payload = json_encode(['content' => $autoApprove ? '✅ **New texture**' : '📦 **New texture waiting for approval** — ' . $site . '/mod', 'embeds' => [$embed]]);
+    if ($thumbPath) $embed['thumbnail'] = ['url' => site_link($thumbPath)];
+    $payload = json_encode(['content' => $autoApprove ? '✅ **New texture**' : '📦 **New texture waiting for approval** — ' . site_link('/mod'), 'embeds' => [$embed]]);
     $ch = curl_init($hook);
     curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_POSTFIELDS => $payload, CURLOPT_HTTPHEADER => ['Content-Type: application/json'], CURLOPT_TIMEOUT => 8, CURLOPT_RETURNTRANSFER => true]);
     curl_exec($ch);

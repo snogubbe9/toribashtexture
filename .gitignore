@@ -10,3 +10,4 @@
 Thumbs.db
 config/config.php
 node_modules/
+/config/local/

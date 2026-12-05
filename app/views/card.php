@@ -4,7 +4,7 @@ $head3d = null;
 $tex = json_decode((string)($p['textures_json'] ?? ''), true) ?: [];
 if (!empty($tex['Head'])) {
     $ext = strtolower(pathinfo((string)$tex['Head'], PATHINFO_EXTENSION));
-    $head3d = ['base' => '/tex/' . $p['id'] . '/', 'ext' => $ext] + tex_grant($p['id']);
+    $head3d = ['base' => base_url('/tex/' . $p['id'] . '/'), 'ext' => $ext] + tex_grant($p['id']);
 }
 ?>
 <a class="card" href="/texture/<?= e($p['id']) ?>">
